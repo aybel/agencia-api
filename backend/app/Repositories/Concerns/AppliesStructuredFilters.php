@@ -170,4 +170,25 @@ trait AppliesStructuredFilters
     {
         return addcslashes((string) $value, '%_\\');
     }
+
+    /**
+     * Aplica relaciones eager loading. Cada repo define las suyas
+     * a través de getRelations().
+     */
+    public function applyRelations(Builder $query): Builder
+    {
+        $relations = $this->getRelations();
+
+        return $relations ? $query->with($relations) : $query;
+    }
+
+    /**
+     * Hook opcional: relaciones eager por defecto.
+     *
+     * @return array<int|string, mixed>
+     */
+    protected function getRelations(): array
+    {
+        return [];
+    }
 }

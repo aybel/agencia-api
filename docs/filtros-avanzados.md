@@ -13,6 +13,8 @@ Guía para agregar a cualquier entidad el endpoint de consulta estructurada: fil
 7. [Errores](#7-errores)
 8. [Checklist y campos sugeridos por entidad](#8-checklist-y-campos-sugeridos-por-entidad)
 9. [Consideraciones](#9-consideraciones)
+10. [Relaciones (eager loading)](#10-relaciones-eager-loading)
+11. [Mejora propuesta: `include` controlado por permisos](#11-mejora-propuesta-include-controlado-por-permisos)
 
 ## 1. Qué resuelve y contrato
 
@@ -67,10 +69,10 @@ Todas las claves son opcionales. Los filtros se combinan con `AND`.
 | --- | --- | --- |
 | Request base | `app/Http/Requests/FilterRequest.php` | Valida la forma de `filters`, `order_by` y `pagination`, y que cada valor sea del tipo del campo |
 | Request de la entidad | `app/Http/Requests/Filter[Entity]Request.php` | Declara qué campos se filtran y de qué tipo |
-| Trait | `app/Repositories/Concerns/AppliesStructuredFilters.php` | Traduce operadores a query builder, aplica orden y paginación |
-| Repository | `app/Repositories/[Entity]Repository.php` | Declara los campos permitidos y arma la consulta |
+| Trait | `app/Repositories/Concerns/AppliesStructuredFilters.php` | Traduce operadores a query builder, aplica orden y paginación, y carga las relaciones que declara el repository (`applyRelations()`, sección 10) |
+| Repository | `app/Repositories/[Entity]Repository.php` | Declara los campos permitidos y, si hace falta, sus relaciones (`getRelations()`), y arma la consulta |
 | Interface | `app/Repositories/[Entity]RepositoryInterface.php` | Contrato del repository |
-| Resource | `app/Http/Resources/[Entity]Resource.php` | Decide qué atributos salen en el JSON |
+| Resource | `app/Http/Resources/[Entity]Resource.php` | Decide qué atributos salen en el JSON, incluidas las relaciones cargadas (`whenLoaded()`) |
 | Respuesta | `app/Http/Responses/FilterResponse.php` | Formato único `success` / `data` / `meta` |
 | Controller | `app/Http/Controllers/[Entity]Controller.php` | Une las piezas, sin lógica propia |
 
@@ -212,6 +214,23 @@ class CarRepository implements CarRepositoryInterface
 - `getAllowedFilterFields()` es la lista blanca de columnas. **No incluyas** columnas sensibles ni de texto largo.
 - Para restringir el orden a menos columnas que el filtro, sobrescribe `getAllowedSortFields()`.
 - Para cambiar el orden por defecto, sobrescribe `getDefaultOrderBy()`.
+- Para cargar relaciones (eager loading), sobrescribe `getRelations()` y llama a `applyRelations($query)` dentro de `filter()`. El trait trae `getRelations()` vacío, así que un repository que no lo sobrescribe no carga nada. Se admite la sintaxis de `with()`, incluidas las columnas (`'state:id,code,name'`, siempre con `id`) y los closures. Con eso un listado hace una consulta por relación y no una por fila.
+  ```php
+  public function filter(array $filters = [], ?array $orderBy = null, ?array $pagination = null): LengthAwarePaginator|Collection
+  {
+      $query = $this->applyFilters($this->model->newQuery(), $filters);
+      $query = $this->applyRelations($query);
+      $query = $this->applyOrderBy($query, $orderBy);
+
+      return $this->paginateOrGet($query, $pagination);
+  }
+
+  protected function getRelations(): array
+  {
+      return ['state:id,code,name,short_name'];
+  }
+  ```
+  El Resource expone la relación con `whenLoaded()` (`'state' => new StateResource($this->whenLoaded('state'))`) para que no aparezca ni dispare consultas cuando el repository no la cargó. La relación de una llave foránea propia (`cities.state_id`) es `belongsTo`, no `hasOne`. Las relaciones solo se cargan: no se puede filtrar por sus campos. Detalle, tipos de relación y medición en la sección 10.
 
 ### Paso 4. Request de la entidad
 
@@ -288,6 +307,10 @@ class CarResource extends JsonResource
 }
 ```
 
+Si el repository carga una relación (sección 10), el Resource la expone con `whenLoaded()`, que la omite cuando no se cargó:
+```php
+'state' => new StateResource($this->whenLoaded('state')),
+```
 ### Paso 6. Controller
 
 ```bash
@@ -460,7 +483,8 @@ Ejemplo de `422`:
 - [ ] `[Entity]RepositoryInterface` con `filter()`
 - [ ] `[Entity]Repository` con el trait y `getAllowedFilterFields()`
 - [ ] `Filter[Entity]Request extends FilterRequest` con `filterableFields()` (mismas claves que el repository)
-- [ ] `[Entity]Resource`
+- [ ] `[Entity]Resource` (con `whenLoaded()` por cada relación que cargue el repository)
+- [ ] Si el repository tiene relaciones: `getRelations()`, llamada a `applyRelations()` en `filter()` y comprobado que el número de consultas no crece con las filas (sección 10)
 - [ ] Método `filter()` en el controller
 - [ ] Binding en `AppServiceProvider::$bindings`
 - [ ] Permisos del recurso en `PermissionsSeeder::RESOURCES`
@@ -477,11 +501,11 @@ Ejemplo de `422`:
 | Entidad | Tabla | Estado |
 | --- | --- | --- |
 | Car | `cars` | Plantilla probada (no está instalada en el proyecto) |
-| Branch | `branches` | Pendiente |
+| Branch | `branches` | `filter` implementado, sin relaciones |
 | Customer | `customers` | Pendiente |
 | Employee | `employees` | Pendiente |
-| State | `states` | Pendiente |
-| City | `cities` | Pendiente |
+| State | `states` | `filter` implementado, sin relaciones. Catálogo de solo consulta |
+| City | `cities` | `filter` implementado, con la relación fija `state` (`belongsTo`). Catálogo de solo consulta |
 | JobTitle | `job_titles` | Pendiente |
 | VehicleType | `vehicle_types` | Pendiente |
 | EmployeeSpecialization | `employee_specializations` | Pendiente |
@@ -527,9 +551,145 @@ Ejemplo de `422`:
 - **Dos listas que mantener alineadas.** `getAllowedFilterFields()` (repository) y `filterableFields()` (Request) deben tener las mismas claves. Si se desalinean, el trait lanza una excepción en lugar de ignorar el filtro, así que el error se ve en la primera prueba.
 - **Sin paginación se devuelve todo.** Es útil para catálogos pequeños (`branches`, `service_types`). En tablas grandes (`sales`, `service_order_items`) conviene exigir `pagination` en el Request de esa entidad.
 - **Límites.** Máximo 100 registros por página, 20 filtros por petición y 100 valores por lista.
-- **Solo columnas propias.** No se filtra por campos de tablas relacionadas (por ejemplo, ventas por ciudad del cliente). Se filtra por la llave foránea (`customer_id`). Si se necesita filtrar por relación, hay que extender el trait de forma deliberada.
+- **Solo columnas propias.** No se filtra por campos de tablas relacionadas (por ejemplo, ventas por ciudad del cliente). Se filtra por la llave foránea (`customer_id`). Si se necesita filtrar por relación, hay que extender el trait de forma deliberada. Las relaciones de `getRelations()` solo se cargan para mostrarlas.
+- **Relaciones fijas.** Cada repository decide qué relaciones devuelve y el cliente no puede cambiarlas. Revisa sus consultas y su peso con cada modelo nuevo (sección 10). La alternativa de dejar que el cliente las pida está en la sección 11.
 - **Índices.** Crea índices en las columnas que se filtren con frecuencia (por ejemplo `cars(brand)`, `sales(sale_date)`). `ilike`, `like` y `endsWith` con comodín al inicio no aprovechan un índice normal.
 - **Mayúsculas y acentos.** `ilike` ignora mayúsculas pero no acentos (`Mexico` no encuentra `México`).
 - **Operadores y `like`.** `like`, `startsWith` y `endsWith` distinguen mayúsculas, como en el modelo original. Usa `ilike` para búsquedas de texto libre.
 - **Endpoints legacy.** No elimines `/all` ni `/search` hasta completar la migración de cada entidad.
 - **Pruebas.** Cuando agregues tests, cubre por entidad: filtro simple, combinación de filtros, paginación, valor inválido (422) y acceso sin token (401).
+
+## 10. Relaciones (eager loading)
+Un listado puede devolver, junto a cada registro, datos de una tabla relacionada (por ejemplo el estado de cada municipio). El trait lo resuelve con dos métodos que funcionan como hooks.
+
+| Método | Dónde | Qué hace |
+| --- | --- | --- |
+| `getRelations(): array` | Se sobrescribe en el repository | Declara las relaciones de la entidad. En el trait devuelve `[]` |
+| `applyRelations(Builder $query): Builder` | Lo trae el trait, **no se sobrescribe** | Lee `getRelations()` y aplica `$query->with(...)` si no está vacío |
+
+El flujo, con `GET /api/v1/auth/cities/filter` como ejemplo:
+
+1. `CityRepository::filter()` llama a `$this->applyRelations($query)` entre los filtros y el orden.
+2. `CityRepository::getRelations()` devuelve `['state:id,name,code,short_name']`.
+3. El trait ejecuta `with()`: una consulta para los municipios y otra para sus estados (`WHERE id IN (...)`), sin importar cuántos municipios sean.
+4. `CityResource` incluye `'state' => new StateResource($this->whenLoaded('state'))`.
+
+Un repository que no sobrescribe `getRelations()` no carga nada, y su Resource no muestra la relación aunque tenga la línea de `whenLoaded()`. Por eso `StateRepository` devuelve solo estados.
+
+### Reglas
+- **Relaciones fijas.** Las declara el repository. El cliente no puede pedir otras.
+- **Columnas mínimas.** Usa `'relacion:col1,col2'` e incluye siempre la llave primaria de la relación. En una relación `belongsTo` la llave foránea ya está en el modelo principal (`cities.state_id`). En `hasMany` y `belongsToMany` hay que incluir también las llaves de unión, porque si falta una la relación llega vacía **sin error**.
+- **Tipo correcto de relación.** La tabla que guarda la llave foránea usa `belongsTo` (`City::state()`). `hasOne` o `hasMany` van en el otro lado (`State::cities()`).
+- **Resource con `whenLoaded()`.** Sin él, acceder a `$this->state` sobre un modelo sin la relación cargada ejecuta una consulta por fila (N+1).
+- **Columnas no seleccionadas salen como `null`.** Si el Resource anidado lee campos que el hook no seleccionó (por ejemplo `created_at` del estado), el JSON muestra `null` aunque la base tenga valor. Selecciona esos campos o quítalos del Resource.
+
+### Tipos de relación
+| Relación | Ejemplo | Cuidados | Estado en el proyecto |
+| --- | --- | --- | --- |
+| `belongsTo` (muchos a uno) | `City → State`, `Branch → City` | Casi sin costo: una consulta extra con pocos registros distintos | Probado con `City → State` |
+| `hasMany` (uno a muchos) | `State → cities`, `Sale → addons` | Multiplica las filas del JSON. Cargarla sin paginar puede devolver miles de filas anidadas. Considera `withCount()` o exigir `pagination` | Sin probar |
+| `belongsToMany` (muchos a muchos) | Relaciones con tabla pivote | Una consulta extra que une la tabla pivote. Las columnas del pivote se piden con `withPivot()` y salen en `pivot` | Sin probar |
+
+### Costo medido
+Con `City → State`, promedio de 20 corridas, incluyendo la transformación del Resource:
+
+| Caso | Tiempo | Consultas | JSON |
+| --- | --- | --- | --- |
+| 2,478 municipios, sin relación | 46 ms | 1 | 371 KB |
+| 2,478 municipios, `with('state:...')` | 53 ms | 2 | 635 KB |
+| 2,478 municipios, `state` cargado fila por fila (N+1) | 487 ms | 2,479 | 759 KB |
+| 15 municipios (paginado), sin relación | 0.5 ms | 1 | 2 KB |
+| 15 municipios (paginado), con relación | 0.8 ms | 2 | 4 KB |
+
+`with()` agrega una consulta y unos 8 ms sobre el listado completo. Lo que más crece es el tamaño del JSON (+70 % porque `state` se repite en cada fila), así que en listados grandes conviene paginar.
+
+### Cómo comprobar una relación nueva
+En desarrollo, con `DB::enableQueryLog()` (o Debugbar/Telescope), pide el listado completo y uno paginado. El número de consultas debe ser el mismo en los dos y no crecer con las filas: 1 consulta del modelo, más 1 por cada relación (más el conteo si hay paginación).
+
+## 11. Mejora propuesta: `include` controlado por permisos
+**Estado: no implementada.** Por ahora las relaciones son fijas (sección 10), para ver cómo se comporta el sistema cuando haya más modelos relacionados y tablas de muchos a muchos. Esta sección deja el diseño para cuando haga falta que el cliente decida qué relaciones recibir.
+
+### Qué se quiere
+Que el cliente pueda pedir, por petición, las relaciones que necesita:
+
+```json
+{
+  "filters": [{ "field": "state_id", "operator": "eq", "value": 9 }],
+  "include": ["state"],
+  "pagination": { "limit": 20 }
+}
+```
+Sin `include`, el listado devolvería solo lo básico y no pagaría la relación (en el listado completo de municipios, el JSON baja de 635 KB a 371 KB y se ahorra una consulta).
+
+### Por qué no puede ser libre
+Si el valor de `include` llegara directo a `with()`, el front end podría explotar las relaciones:
+
+| Riesgo | Ejemplo | Consecuencia |
+| --- | --- | --- |
+| Relaciones arbitrarias | `include=user` o una relación con datos internos | Exposición de datos que el endpoint no pretendía publicar |
+| Saltarse permisos | Un vendedor pide `include=commissions` en un listado de ventas | Ve datos de un recurso al que no tiene acceso |
+| Relaciones `hasMany` | `State` con `include=cities` | 2,478 filas anidadas en 32 estados |
+| Anidación | `include=sale.customer.city.state` | Cada nivel multiplica consultas y filas |
+| Muchos includes | Pedir todas las relaciones a la vez | Respuestas enormes y carga innecesaria en la base |
+
+### Control propuesto: lista permitida y permisos
+Cada repository declara los includes que admite, y cada uno indica qué permiso exige. Se usan los permisos de Spatie que el proyecto ya tiene, no un sistema aparte, porque los roles ya son paquetes de permisos y el middleware de las rutas funciona igual.
+
+```php
+/**
+ * Includes que el cliente puede pedir. La clave es el nombre público.
+ * 'permission' null: catálogo, basta con estar autenticado.
+ *
+ * @return array<string, array{relation: string, permission: string|null, many?: bool}>
+ */
+protected function getAllowedIncludes(): array
+{
+    return [
+        'state' => ['relation' => 'state:id,code,name,short_name', 'permission' => null],
+        'branches' => ['relation' => 'branches:id,name,city_id', 'permission' => 'branches.view_any', 'many' => true],
+    ];
+}
+```
+
+Reglas del diseño:
+
+1. **Lista cerrada.** Un include que no está en `getAllowedIncludes()` devuelve `422`.
+2. **Permiso del recurso relacionado.** Pedir `branches` exige `branches.view_any`. Si el usuario no lo tiene, devuelve `403`. No se omite en silencio, para que el front end no crea que no hay datos.
+3. **Catálogos abiertos.** `state` y otros catálogos de solo consulta no exigen permiso.
+4. **Un solo nivel.** Sin puntos (`state.cities`). Si hace falta más profundidad, se declara como un include propio con sus columnas.
+5. **Máximo de includes por petición** (por ejemplo 3).
+6. **Relaciones `many` solo con paginación.** Si el include es `hasMany` o `belongsToMany` y no hay `pagination`, devuelve `422`, y el `limit` máximo es menor al general.
+7. **Columnas fijas.** El cliente elige la relación, nunca las columnas.
+8. **Relaciones fijas aparte.** Lo que ya devuelve `getRelations()` sigue cargándose siempre. `include` agrega encima.
+
+### Roles o permisos
+La propuesta es controlar el `include` con **permisos** y no con roles directos, porque:
+
+- Un rol es un conjunto de permisos. Comprobar el permiso respeta cualquier rol que lo tenga, y un rol nuevo funciona sin cambiar código.
+- Comprobar nombres de rol dentro del código (`hasRole('manager')`) lo acopla a los roles y se rompe al renombrarlos.
+- Reutiliza `<recurso>.view_any`, que ya se otorga a cada rol en `PermissionsSeeder::ROLE_PERMISSIONS`.
+
+Si algún include es sensible y no basta con el permiso del recurso relacionado, existe un segundo nivel: un permiso propio por include (`sales.include.commissions`) que se otorga solo a ciertos roles. Úsalo solo en esos casos, porque cada permiso nuevo hay que sembrarlo y asignarlo.
+
+### Cambios necesarios
+| Pieza | Cambio |
+| --- | --- |
+| `FilterRequest` | Regla `include` (`sometimes`, `array`, `max:3`, cada valor dentro de `getAllowedIncludes()`) y un método `includes()` que devuelve lo validado |
+| Trait | `getAllowedIncludes()` (por defecto `[]`) y `applyIncludes(Builder, array $includes)`. Comprueba el permiso con `auth()->user()->can(...)` antes de llamar a `with()` |
+| Interface del repository | Un parámetro `array $include = []` en `filter()`. Revisa que clase e interface queden iguales: una discrepancia produce un error fatal al resolver el repository |
+| Resource | Sin cambio: ya usa `whenLoaded()` |
+| Controller | Pasa `$request->includes()` al repository |
+| Manual | Documentar la lista de includes por entidad |
+
+### Pruebas que debe cubrir
+- Sin `include`: solo las relaciones fijas.
+- Include permitido y con permiso: relación cargada.
+- Include permitido sin permiso: `403`.
+- Include fuera de la lista: `422`.
+- Más includes que el máximo: `422`.
+- Include `many` sin paginación: `422`.
+- Número de consultas igual con 15 y con 2,478 filas.
+
+### Antes de implementarlo
+Conviene tener al menos una relación `hasMany` y una `belongsToMany` reales en el proyecto, para fijar los límites de `many` con datos y no con suposiciones.
+

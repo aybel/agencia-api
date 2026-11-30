@@ -4,8 +4,12 @@ namespace App\Providers;
 
 use App\Repositories\BranchRepository;
 use App\Repositories\BranchRepositoryInterface;
+use App\Repositories\CityRepository;
+use App\Repositories\CityRepositoryInterface;
 use App\Repositories\MenuItemRepository;
 use App\Repositories\MenuItemRepositoryInterface;
+use App\Repositories\StateRepository;
+use App\Repositories\StateRepositoryInterface;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -21,6 +25,8 @@ class AppServiceProvider extends ServiceProvider
     public array $bindings = [
         MenuItemRepositoryInterface::class => MenuItemRepository::class,
         BranchRepositoryInterface::class => BranchRepository::class,
+        StateRepositoryInterface::class => StateRepository::class,
+        CityRepositoryInterface::class => CityRepository::class,
     ];
 
     /**

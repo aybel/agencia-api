@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BranchController;
+use App\Http\Controllers\CityController;
 use App\Http\Controllers\MenuController;
+use App\Http\Controllers\StateController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -34,6 +36,14 @@ Route::prefix('v1')->group(function () {
                 Route::post('/', [BranchController::class, 'store'])->middleware('permission:branches.create');
                 Route::put('/{id}', [BranchController::class, 'update'])->middleware('permission:branches.update');
                 Route::delete('/{id}', [BranchController::class, 'destroy'])->middleware('permission:branches.delete');
+            });
+            // Rutas para estado como es un catálogo fijo sólo tiene el método filter para llenar
+            Route::prefix('states')->group(function () {
+                Route::get('/filter', [StateController::class, 'filter']);
+            });
+            // Municipios: catálogo fijo, solo consulta.
+            Route::prefix('cities')->group(function () {
+                Route::get('/filter', [CityController::class, 'filter']);
             });
         });
     });
