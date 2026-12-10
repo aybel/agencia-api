@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Branch extends Model
 {
@@ -16,9 +16,12 @@ class Branch extends Model
         'city_id',
         'address',
     ];
-
-    public function cities(): HasMany
+    /**
+     * Branch guarda la llave de la ciudad en la que se encuentra
+     * Summary of city
+     */
+    public function city(): BelongsTo
     {
-        return $this->HasMany(City::class);
+        return $this->BelongsTo(City::class);
     }
 }

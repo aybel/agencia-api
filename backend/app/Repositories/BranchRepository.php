@@ -16,6 +16,7 @@ class BranchRepository implements BranchRepositoryInterface
     public function filter(array $filters = [], ?array $orderBy = null, ?array $pagination = null): LengthAwarePaginator|Collection
     {
         $query = $this->applyFilters($this->model->newQuery(), $filters);
+        $query = $this->applyRelations($query);
         $query = $this->applyOrderBy($query, $orderBy);
 
         return $this->paginateOrGet($query, $pagination);
@@ -32,5 +33,27 @@ class BranchRepository implements BranchRepositoryInterface
             'created_at',
             'updated_at',
         ];
+    }
+    protected function getRelations(): array
+    {
+        return [
+            'city:id,name,code,state_id', //Relacion a ciudad
+            'city.state:id,name,code,short_name', //Relacion de estado de la ciudad
+        ];
+    }
+    public function create(array $data): Branch
+    {
+        return $this->model->create($data);
+    }
+    public function update(int $id, array $data): Branch
+    {
+        $branch = $this->model->findOrFail($id);
+        $branch->fill($data);
+        $branch->save();
+        return $branch;
+    }
+    public function delete(int $id): bool
+    {
+        return $this->model->destroy($id);
     }
 }

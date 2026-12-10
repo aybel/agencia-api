@@ -11,14 +11,14 @@ class UpdateBranchRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user() !== null && $this->user()->can('branches.update');
     }
 
     public function rules(): array
     {
         return [
             'name' => 'required|string|max:100',
-            'city' => 'required|string|max:50',
+            'city_id' => ['required', 'integer', 'exists:cities,id'],
             'address' => 'required|string|max:150',
         ];
     }
@@ -27,9 +27,10 @@ class UpdateBranchRequest extends FormRequest
     {
         return [
             'name.required' => 'El nombre es obligatorio.',
-            'name.max' => 'El nombre no debe exceder 255 caracteres.',
-            'city.required' => 'La ciudad es obligatoria.',
-            'city.max' => 'La ciudad no debe exceder 50 caracteres.',
+            'name.max' => 'El nombre no debe exceder 100 caracteres.',
+            'city_id.required' => 'La ciudad es obligatoria',
+            'city_id.integer' => 'La ciudad debe ser un numero entero',
+            'city_id.exists' => 'La ciudad no existe',
             'address.required' => 'La dirección es obligatoria.',
             'address.max' => 'La dirección no debe exceder 150 caracteres.',
         ];

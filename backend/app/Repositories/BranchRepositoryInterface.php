@@ -2,6 +2,7 @@
 
 namespace App\Repositories;
 
+use App\Models\Branch;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -15,4 +16,8 @@ interface BranchRepositoryInterface
      * @param  array{page?: int, limit?: int}|null  $pagination
      */
     public function filter(array $filters = [], ?array $orderBy = null, ?array $pagination = null): LengthAwarePaginator|Collection;
+
+    public function create(array $data): Branch;
+    public function update(int $id, array $data): Branch;
+    public function delete(int $id): bool;
 }

@@ -11,32 +11,30 @@ class StoreBranchRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user() !== null && $this->user()->can('branches.create');
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
+    /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
         return [
-            'name' => 'required|string|max:100',
-            'city' => 'required|string|max:50',
-            'address' => 'required|string|max:150',
+            'name' => ['required', 'string', 'max:100'],
+            'city_id' => ['required', 'integer', 'exists:cities,id'],
+            'address' => ['required', 'string', 'max:150'],
         ];
     }
-
     public function messages(): array
     {
         return [
-            'name.required' => 'El nombre es obligatorio.',
-            'name.max' => 'El nombre no debe exceder 255 caracteres.',
-            'city.required' => 'La ciudad es obligatoria.',
-            'city.max' => 'La ciudad no debe exceder 50 caracteres.',
-            'address.required' => 'La dirección es obligatoria.',
-            'address.max' => 'La dirección no debe exceder 150 caracteres.',
+            'name.required'=>'El nombre es obligatorio',
+            'name.string'=>'El nombre debe ser un texto',
+            'name.max'=>'El nombre no puede tener mas de 100 caracteres',
+            'city_id.required'=>'La ciudad es obligatoria',
+            'city_id.integer'=>'La ciudad debe ser un numero entero',
+            'city_id.exists'=>'La ciudad no existe',
+            'address.required'=>'La direccion es obligatoria',
+            'address.string'=>'La direccion debe ser un texto',
+            'address.max'=>'La direccion no puede tener mas de 150 caracteres',
         ];
     }
 }

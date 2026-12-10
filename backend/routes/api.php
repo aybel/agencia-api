@@ -35,7 +35,7 @@ Route::prefix('v1')->group(function () {
                 Route::post('/filter', [BranchController::class, 'filter'])->middleware('permission:branches.view_any');
                 Route::post('/', [BranchController::class, 'store'])->middleware('permission:branches.create');
                 Route::put('/{id}', [BranchController::class, 'update'])->middleware('permission:branches.update');
-                Route::delete('/{id}', [BranchController::class, 'destroy'])->middleware('permission:branches.delete');
+                Route::delete('/{id}', [BranchController::class, 'destroy'])->middleware('permission:branches.delete'); #no se usa
             });
             // Rutas para estado como es un catálogo fijo sólo tiene el método filter para llenar
             Route::prefix('states')->group(function () {
