@@ -9,7 +9,7 @@
 -- VACÍA las tablas del negocio (y, por CASCADE, las facturas, pagos, bitácora y las tablas de la
 -- venta: accesorios, autos a cuenta, financiamiento, transferencias y comisiones, y las especializaciones
 -- de los empleados, que dependan de ellas) y reinicia sus ids antes de insertar, porque las ventas y órdenes se refieren a los
--- ids 1..N de este archivo. No toca los catálogos (`states`, `cities`, `job_titles`, `vehicle_types`, `service_order_statuses`), `parts` ni `users`.
+-- ids 1..N de este archivo. No toca los catálogos (`states`, `cities`, `brands`, `sub_brands`, `job_titles`, `vehicle_types`, `service_order_statuses`), `parts` ni `users`.
 --
 -- Las ventas históricas se cargan como cerradas (completed), sin accesorios, financiamiento, pagos ni
 -- comisiones. Tampoco se cargan reglas de comisión: las tasas las define el negocio (commission_rules).
@@ -41,6 +41,9 @@ BEGIN
     IF (SELECT count(*) FROM cities) <> 2478 OR (SELECT count(*) FROM states) <> 32 THEN
         RAISE EXCEPTION 'Faltan las entidades y los municipios: ejecuta php artisan db:seed o 01_catalogos_mx.sql';
     END IF;
+    IF (SELECT count(*) FROM sub_brands) = 0 THEN
+        RAISE EXCEPTION 'Faltan las marcas y submarcas: ejecuta php artisan db:seed (BrandSeeder)';
+    END IF;
     IF (SELECT count(*) FROM vehicle_types WHERE code IN ('auto', 'suv', 'pickup', 'van', 'truck')) <> 5 THEN
         RAISE EXCEPTION 'Faltan los tipos de vehículo de vehicle_types: ejecuta php artisan migrate o 01_schema.sql';
     END IF;
@@ -48,6 +51,13 @@ BEGIN
         RAISE EXCEPTION 'Faltan los puestos de job_titles: ejecuta php artisan migrate o 01_schema.sql';
     END IF;
 END $$;
+
+-- Submarca por marca y nombre (por ejemplo 'Nissan', 'Versa'). Función temporal de esta sesión.
+CREATE FUNCTION pg_temp.sub_brand_id(p_brand text, p_model text) RETURNS bigint
+LANGUAGE sql STABLE AS $$
+    SELECT sb.id FROM sub_brands sb JOIN brands b ON b.id = sb.brand_id
+    WHERE b.name = p_brand AND sb.name = p_model
+$$;
 
 -- Municipio por clave del INEGI (entidad, municipio). Función temporal: solo existe en esta sesión.
 CREATE FUNCTION pg_temp.city_id(p_state_code text, p_city_code text) RETURNS bigint
@@ -97,24 +107,24 @@ INSERT INTO service_types (name, base_price_mxn) VALUES
 ('Diagnóstico computarizado', 1000.00);
 
 -- Cars
-INSERT INTO cars (brand, model, vehicle_type_id, model_year, mileage, price_mxn, status, branch_id) VALUES
-('Nissan', 'Versa', (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 325000.00, 'sold', 1),
-('Toyota', 'Corolla', (SELECT id FROM vehicle_types WHERE code = 'auto'), 2022, 45000, 290000.00, 'sold', 1),
-('Honda', 'Civic', (SELECT id FROM vehicle_types WHERE code = 'auto'), 2021, 62000, 340000.00, 'sold', 2),
-('Mazda', 'Mazda 3', (SELECT id FROM vehicle_types WHERE code = 'auto'), 2023, 0, 380000.00, 'sold', 2),
-('Volkswagen', 'Jetta', (SELECT id FROM vehicle_types WHERE code = 'auto'), 2020, 80000, 250000.00, 'sold', 3),
-('Ford', 'Mustang', (SELECT id FROM vehicle_types WHERE code = 'auto'), 2022, 15000, 850000.00, 'sold', 1),
-('Chevrolet', 'Aveo', (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 260000.00, 'sold', 3),
-('Kia', 'Rio', (SELECT id FROM vehicle_types WHERE code = 'auto'), 2019, 95000, 190000.00, 'sold', 2),
-('Nissan', 'Sentra', (SELECT id FROM vehicle_types WHERE code = 'auto'), 2021, 35000, 320000.00, 'sold', 1),
-('Hyundai', 'Elantra', (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 360000.00, 'sold', 3),
-('Toyota', 'RAV4', (SELECT id FROM vehicle_types WHERE code = 'suv'), 2022, 30000, 480000.00, 'sold', 2),
-('Mazda', 'CX-5', (SELECT id FROM vehicle_types WHERE code = 'suv'), 2021, 40000, 450000.00, 'sold', 1),
-('Peugeot', '208', (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 310000.00, 'new', 1),
-('Renault', 'Kwid', (SELECT id FROM vehicle_types WHERE code = 'auto'), 2023, 0, 210000.00, 'new', 3),
-('Nissan', 'Kicks', (SELECT id FROM vehicle_types WHERE code = 'suv'), 2023, 12000, 350000.00, 'used', 2),
-('Honda', 'CR-V', (SELECT id FROM vehicle_types WHERE code = 'suv'), 2022, 25000, 520000.00, 'used', 1),
-('Volkswagen', 'Virtus', (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 340000.00, 'new', 2);
+INSERT INTO cars (brand_id, sub_brand_id, vehicle_type_id, model_year, mileage, price_mxn, status, branch_id) VALUES
+((SELECT id FROM brands WHERE name = 'Nissan'), pg_temp.sub_brand_id('Nissan', 'Versa'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 325000.00, 'sold', 1),
+((SELECT id FROM brands WHERE name = 'Toyota'), pg_temp.sub_brand_id('Toyota', 'Corolla'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2022, 45000, 290000.00, 'sold', 1),
+((SELECT id FROM brands WHERE name = 'Honda'), pg_temp.sub_brand_id('Honda', 'Civic'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2021, 62000, 340000.00, 'sold', 2),
+((SELECT id FROM brands WHERE name = 'Mazda'), pg_temp.sub_brand_id('Mazda', 'Mazda 3'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2023, 0, 380000.00, 'sold', 2),
+((SELECT id FROM brands WHERE name = 'Volkswagen'), pg_temp.sub_brand_id('Volkswagen', 'Jetta'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2020, 80000, 250000.00, 'sold', 3),
+((SELECT id FROM brands WHERE name = 'Ford'), pg_temp.sub_brand_id('Ford', 'Mustang'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2022, 15000, 850000.00, 'sold', 1),
+((SELECT id FROM brands WHERE name = 'Chevrolet'), pg_temp.sub_brand_id('Chevrolet', 'Aveo'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 260000.00, 'sold', 3),
+((SELECT id FROM brands WHERE name = 'Kia'), pg_temp.sub_brand_id('Kia', 'Rio'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2019, 95000, 190000.00, 'sold', 2),
+((SELECT id FROM brands WHERE name = 'Nissan'), pg_temp.sub_brand_id('Nissan', 'Sentra'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2021, 35000, 320000.00, 'sold', 1),
+((SELECT id FROM brands WHERE name = 'Hyundai'), pg_temp.sub_brand_id('Hyundai', 'Elantra'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 360000.00, 'sold', 3),
+((SELECT id FROM brands WHERE name = 'Toyota'), pg_temp.sub_brand_id('Toyota', 'RAV4'), (SELECT id FROM vehicle_types WHERE code = 'suv'), 2022, 30000, 480000.00, 'sold', 2),
+((SELECT id FROM brands WHERE name = 'Mazda'), pg_temp.sub_brand_id('Mazda', 'CX-5'), (SELECT id FROM vehicle_types WHERE code = 'suv'), 2021, 40000, 450000.00, 'sold', 1),
+((SELECT id FROM brands WHERE name = 'Peugeot'), pg_temp.sub_brand_id('Peugeot', '208'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 310000.00, 'new', 1),
+((SELECT id FROM brands WHERE name = 'Renault'), pg_temp.sub_brand_id('Renault', 'Kwid'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2023, 0, 210000.00, 'new', 3),
+((SELECT id FROM brands WHERE name = 'Nissan'), pg_temp.sub_brand_id('Nissan', 'Kicks'), (SELECT id FROM vehicle_types WHERE code = 'suv'), 2023, 12000, 350000.00, 'used', 2),
+((SELECT id FROM brands WHERE name = 'Honda'), pg_temp.sub_brand_id('Honda', 'CR-V'), (SELECT id FROM vehicle_types WHERE code = 'suv'), 2022, 25000, 520000.00, 'used', 1),
+((SELECT id FROM brands WHERE name = 'Volkswagen'), pg_temp.sub_brand_id('Volkswagen', 'Virtus'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 340000.00, 'new', 2);
 
 -- Sales (enero a junio de 2024). Todas cerradas (completed). El resto de columnas se deriva del auto:
 -- precio de lista y sucursal (cars), descuento = lista menos precio final, IVA contenido en el precio

@@ -19,6 +19,8 @@ class DatabaseSeeder extends Seeder
             // Catálogo de entidades y municipios: sucursales y clientes lo referencian (city_id).
             StateSeeder::class,
             CitySeeder::class,
+            // Marcas y submarcas: los autos (cars.brand_id, cars.sub_brand_id) las referencian.
+            BrandSeeder::class,
             RolesSeeder::class,
             MenuItemSeeder::class,
             // Después del menú: asigna a `admin` todos los permisos, incluidos los que crea el menú.

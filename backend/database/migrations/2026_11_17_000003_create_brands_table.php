@@ -1,0 +1,24 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('brands', function (Blueprint $table) {
+            $table->comment('Catálogo de marcas de vehículo. Por ejemplo Nissan. Sus submarcas están en sub_brands');
+            $table->id()->comment('Identificador único de la marca');
+            $table->string('name', 50)->unique()->comment('Nombre de la marca para mostrar. Por ejemplo Nissan');
+            $table->timestamp('created_at')->nullable()->comment('Fecha y hora de creación del registro');
+            $table->timestamp('updated_at')->nullable()->comment('Fecha y hora de la última modificación del registro');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('brands');
+    }
+};

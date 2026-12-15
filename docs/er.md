@@ -36,6 +36,9 @@ erDiagram
     BRANCHES ||--o{ EMPLOYEES : "employs"
     JOB_TITLES ||--o{ EMPLOYEES : "holds"
     VEHICLE_TYPES ||--o{ CARS : "classifies"
+    BRANDS ||--o{ SUB_BRANDS : "has"
+    BRANDS ||--o{ CARS : "is the brand of"
+    SUB_BRANDS ||--o{ CARS : "is the model of"
     EMPLOYEES ||--o{ EMPLOYEE_SPECIALIZATIONS : "works with"
     VEHICLE_TYPES |o--o{ EMPLOYEE_SPECIALIZATIONS : "allows"
     BRANCHES ||--o{ CARS : "stocks"
@@ -114,10 +117,21 @@ erDiagram
         varchar car_condition "CHECK new, used, all"
     }
 
+    BRANDS {
+        bigint id PK
+        varchar name UK "Nissan, Toyota..."
+    }
+
+    SUB_BRANDS {
+        bigint id PK
+        bigint brand_id FK
+        varchar name "Versa, Corolla..."
+    }
+
     CARS {
         bigint id PK
-        varchar brand
-        varchar model
+        bigint brand_id FK
+        bigint sub_brand_id FK
         bigint vehicle_type_id FK
         int model_year
         int mileage
@@ -351,13 +365,22 @@ Catálogo de carrocerías. Las migraciones insertan los 5 tipos. "Camioneta" no 
 
 El seed asigna el tipo por modelo: 16 modelos `auto`, 11 `suv` y 3 `pickup` (Ranger, Hilux y Frontier). No hay modelos `van` ni `truck`.
 
+### `brands` y `sub_brands` (marcas y submarcas)
+
+Catálogos de la marca y la submarca (línea) de cada auto. Los carga `BrandSeeder` (`php artisan db:seed`). Los nombres de submarca son únicos dentro de su marca, y `sub_brands` tiene una llave única `(id, brand_id)` que usa la llave compuesta de `cars`.
+
+| Tabla | Columnas |
+| --- | --- |
+| `brands` | `id` BIGSERIAL PK, `name` VARCHAR(50) NOT NULL UNIQUE (por ejemplo `Nissan`) |
+| `sub_brands` | `id` BIGSERIAL PK, `brand_id` BIGINT NOT NULL FK → `brands`, `name` VARCHAR(50) NOT NULL (por ejemplo `Versa`). `UNIQUE (brand_id, name)` |
+
 ### `cars` (autos)
 
 | Columna | Tipo | Restricciones |
 | --- | --- | --- |
 | `id` | BIGSERIAL | PK |
-| `brand` | VARCHAR(50) | NOT NULL (marca, por ejemplo `Nissan`) |
-| `model` | VARCHAR(50) | NOT NULL (submarca, por ejemplo `Versa`) |
+| `brand_id` | BIGINT | NOT NULL, FK → `brands`, `ON DELETE RESTRICT`. Marca (por ejemplo `Nissan`) |
+| `sub_brand_id` | BIGINT | NOT NULL. Submarca o línea (por ejemplo `Versa`). Debe pertenecer a `brand_id`: una llave foránea compuesta `(sub_brand_id, brand_id)` → `sub_brands (id, brand_id)` lo garantiza en la base |
 | `vehicle_type_id` | BIGINT | NOT NULL, FK → `vehicle_types`, `ON DELETE RESTRICT`. Tipo de vehículo |
 | `model_year` | INTEGER | NOT NULL (año del modelo) |
 | `mileage` | INTEGER | NOT NULL. Último kilometraje registrado: se actualiza con cada orden de servicio |
@@ -525,7 +548,7 @@ El modelo original (MySQL) usaba nombres en español. Los datos son los mismos: 
 | `ciudad` (texto) | `city_id` (FK al catálogo `cities`, por municipio del INEGI) |
 | `fecha_registro` | `registration_date` |
 | `puesto` | `job_title_id` (FK al catálogo `job_titles`) |
-| `marca`, `submarca`, `modelo` | `brand`, `model`, `model_year` |
+| `marca`, `submarca`, `modelo` | `brand_id`, `sub_brand_id` (catálogos `brands` y `sub_brands`), `model_year` |
 | `kilometraje`, `estado` | `mileage`, `status` |
 | `precio_mxp`, `precio_final_mxp`, `total_mxp`, `precio_base`, `costo_aplicado` | `price_mxn`, `final_price_mxn`, `total_mxn`, `base_price_mxn`, `applied_cost_mxn` |
 | `fecha_venta`, `fecha_ingreso`, `fecha_entrega` | `sale_date`, `check_in_date`, `delivery_date` |
