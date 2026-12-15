@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\FilterStateRequest;
+use App\Http\Requests\State\FilterStateRequest;
 use App\Http\Resources\StateResource;
 use App\Http\Responses\FilterResponse;
-use App\Repositories\StateRepositoryInterface;
+use App\Repositories\State\StateRepositoryInterface;
 use Illuminate\Http\JsonResponse;
 
 class StateController extends Controller

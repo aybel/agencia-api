@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Repositories;
+namespace App\Repositories\Menu;
 
 use App\Models\MenuItem;
 use App\Models\User;
+use App\Repositories\Menu\MenuItemRepositoryInterface;
 use Illuminate\Support\Collection;
 
 class MenuItemRepository implements MenuItemRepositoryInterface

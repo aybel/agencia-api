@@ -2,14 +2,18 @@
 
 namespace App\Providers;
 
-use App\Repositories\BranchRepository;
-use App\Repositories\BranchRepositoryInterface;
-use App\Repositories\CityRepository;
-use App\Repositories\CityRepositoryInterface;
-use App\Repositories\MenuItemRepository;
-use App\Repositories\MenuItemRepositoryInterface;
-use App\Repositories\StateRepository;
-use App\Repositories\StateRepositoryInterface;
+use App\Repositories\Branch\BranchRepository;
+use App\Repositories\Branch\BranchRepositoryInterface;
+use App\Repositories\City\CityRepository;
+use App\Repositories\City\CityRepositoryInterface;
+use App\Repositories\Customer\CustomerRepository;
+use App\Repositories\Customer\CustomerRepositoryInterface;
+use App\Repositories\Menu\MenuItemRepository;
+use App\Repositories\Menu\MenuItemRepositoryInterface;
+use App\Repositories\State\StateRepository;
+use App\Repositories\State\StateRepositoryInterface;
+use App\Repositories\VehicleType\VehicleTypeRepository;
+use App\Repositories\VehicleType\VehicleTypeRepositoryInterface;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -27,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
         BranchRepositoryInterface::class => BranchRepository::class,
         StateRepositoryInterface::class => StateRepository::class,
         CityRepositoryInterface::class => CityRepository::class,
+        CustomerRepositoryInterface::class => CustomerRepository::class,
+        VehicleTypeRepositoryInterface::class=>VehicleTypeRepository::class,
     ];
 
     /**

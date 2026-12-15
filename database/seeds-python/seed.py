@@ -6,20 +6,20 @@ un generador aleatorio, así que cada ejecución produce exactamente los mismos 
 Requisitos:
     * El esquema creado (php artisan migrate o database/schema/01_schema.sql).
     * El catálogo de entidades y municipios (php artisan db:seed o database/schema/01_catalogos_mx.sql).
-    * El seed manual cargado (database/schema/02_seed_manual.sql): este script
-      continúa los ids de ese seed y aborta si las tablas no coinciden con él.
 
 Uso:
     python -m venv .venv && .venv/bin/pip install -r requirements.txt
     .venv/bin/python seed.py                       # dry-run: solo muestra conteos
     .venv/bin/python seed.py --dsn postgresql://agencia:secret@localhost:5432/agencia
 
-Se aplica en una sola transacción: si algo falla, no se agrega nada.
+Con --dsn carga primero el seed manual (database/schema/02_seed_manual.sql), que vacía las tablas
+del negocio, y después el volumen generado. Todo va en una sola transacción: si algo falla, no queda nada.
 """
 from __future__ import annotations
 
 import argparse
 import csv
+import re
 import sys
 import zlib
 from dataclasses import dataclass
@@ -42,6 +42,7 @@ BASE = {
 # alcaldía Cuauhtémoc (09-015), donde está la Av. Juárez de la sucursal Centro.
 MUNICIPIOS_BASE = {1: ("09", "015"), 2: ("14", "039"), 3: ("19", "039")}  # Cuauhtémoc, Guadalajara, Monterrey
 CSV_MUNICIPIOS = Path(__file__).resolve().parents[2] / "backend" / "database" / "seeders" / "data" / "cities.csv"
+SEED_MANUAL = Path(__file__).resolve().parents[1] / "schema" / "02_seed_manual.sql"
 EMPLEADOS_BASE = [  # (id, clave interna del puesto, branch_id)
     (1, "seller", 1), (2, "manager", 2), (3, "seller", 3),
     (4, "service_advisor", 1), (5, "mechanic", 1),
@@ -430,20 +431,21 @@ def municipios(cur) -> dict[tuple[str, str], int]:
     if faltan:
         sys.exit(f"Abortado: faltan los municipios {faltan} en cities. Ejecuta php artisan db:seed o 01_catalogos_mx.sql.")
     return por_clave
+def seed_manual_sql() -> str:
+    """Contenido de 02_seed_manual.sql sin BEGIN/COMMIT: la transacción la abre este script."""
+    texto = SEED_MANUAL.read_text(encoding="utf-8")
+    return re.sub(r"^(BEGIN|COMMIT);[ \t]*$", "", texto, flags=re.MULTILINE)
+
+
 def aplicar(dsn: str, params: Parametros) -> dict[str, list[tuple]]:
     import psycopg
 
     with psycopg.connect(dsn) as conn, conn.cursor() as cur:
+        # Primero el seed manual: vacía las tablas del negocio y reinicia los ids, así que
+        # los ids que genera `generar` (BASE + n) quedan contiguos a él.
+        cur.execute(seed_manual_sql())
+
         datos = generar(params, estatus_entregado(cur), puestos(cur), tipos_de_vehiculo(cur), municipios(cur))
-        # El script continúa los ids del seed manual: comprobar que es el estado actual.
-        for tabla in TABLAS:
-            cur.execute(f"SELECT COUNT(*), COALESCE(MAX(id), 0) FROM {tabla}")
-            filas, max_id = cur.fetchone()
-            if filas != BASE[tabla] or max_id != BASE[tabla]:
-                sys.exit(
-                    f"Abortado: `{tabla}` tiene {filas} filas (id máx. {max_id}) y se esperaban "
-                    f"{BASE[tabla]}. Carga antes database/schema/02_seed_manual.sql."
-                )
 
         for tabla, cols in TABLAS.items():
             # Los nombres de tabla y columna salen de las constantes de este archivo.

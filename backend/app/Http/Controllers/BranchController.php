@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\FilterBranchRequest;
-use App\Http\Requests\StoreBranchRequest;
-use App\Http\Requests\UpdateBranchRequest;
+use App\Http\Requests\Branch\FilterBranchRequest;
+use App\Http\Requests\Branch\StoreBranchRequest;
+use App\Http\Requests\Branch\UpdateBranchRequest;
 use App\Http\Resources\BranchResource;
 use App\Http\Responses\FilterResponse;
-use App\Repositories\BranchRepositoryInterface;
+use App\Repositories\Branch\BranchRepositoryInterface;
 use Illuminate\Http\JsonResponse;
 
 class BranchController extends Controller

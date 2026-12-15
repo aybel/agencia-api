@@ -15,7 +15,8 @@
 -- comisiones. Tampoco se cargan reglas de comisión: las tasas las define el negocio (commission_rules).
 -- Las órdenes y partidas históricas se cargan como entregadas, con sucursal, y con la descripción
 -- y el precio unitario de cada partida. No tienen kilometraje ni notas (columnas NULL).
--- Después puedes cargar el volumen con database/seeds-python/seed.py.
+-- database/seeds-python/seed.py ejecuta este archivo y después genera el volumen en la misma transacción.
+-- Este archivo también puede correrse solo; en ese caso no genera el volumen.
 --
 -- Los textos (nombres, ciudades, servicios) están en español porque son
 -- datos. Los códigos de estado (status) están en inglés:

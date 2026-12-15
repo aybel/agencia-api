@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Repositories;
+namespace App\Repositories\Customer;
 
+use App\Models\Customer;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
-
-interface CityRepositoryInterface
+interface CustomerRepositoryInterface
 {
     /**
      * Filtrado avanzado. Devuelve un paginador si se envía `$pagination`; si no, todos los registros.
@@ -15,4 +15,7 @@ interface CityRepositoryInterface
      * @param  array{page?: int, limit?: int}|null  $pagination
      */
     public function filter(array $filters = [], ?array $orderBy = null, ?array $pagination = null): LengthAwarePaginator|Collection;
+    public function create(array $data): Customer;
+    public function update(array $data, int $id): Customer;
+    public function delete(int $id): bool;
 }

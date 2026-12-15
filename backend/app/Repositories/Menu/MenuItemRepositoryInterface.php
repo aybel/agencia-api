@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Repositories;
+namespace App\Repositories\Menu;
 
 use App\Models\MenuItem;
 use App\Models\User;

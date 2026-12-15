@@ -1,35 +1,25 @@
 # Seeds de la base `agencia`
 
-Antes, el catálogo de entidades y municipios (`php artisan db:seed`, o `../schema/01_catalogos_mx.sql` si no usas Laravel). Después, dos pasos, en este orden. El segundo continúa los ids del primero y aborta si las tablas no están como las deja el primero.
-
-| Orden | Archivo | Qué hace |
-| --- | --- | --- |
-| 0 | `php artisan migrate` y `db:seed` (o `../schema/01_schema.sql` y `../schema/01_catalogos_mx.sql`) | Crea las tablas y carga entidades, municipios y los demás catálogos |
-| 1 | [`../schema/02_seed_manual.sql`](../schema/02_seed_manual.sql) | Vacía las tablas y carga un conjunto pequeño y legible, escrito a mano |
-| 2 | [`seed.py`](seed.py) | Agrega volumen: 2,000 ventas y 4,000 órdenes de servicio, más datos en las demás tablas |
+Antes, los catálogos (`php artisan migrate` y `php artisan db:seed`, o `../schema/01_schema.sql` y `../schema/01_catalogos_mx.sql` si no usas Laravel). Después, un solo comando: `seed.py` carga primero el seed manual ([`../schema/02_seed_manual.sql`](../schema/02_seed_manual.sql), que vacía las tablas del negocio y carga un conjunto pequeño y legible) y luego agrega el volumen: 2,000 ventas y 4,000 órdenes de servicio, más datos en las demás tablas. Todo va en una sola transacción.
 
 > **Antes de cargar:** las migraciones (o `01_schema.sql`) crean y llenan `service_order_statuses`. Los dos seeds lo necesitan, porque cada orden se carga con el estatus `delivered`. Si el estatus no existe, `02_seed_manual.sql` y `seed.py` abortan con un mensaje claro.
 
 ## Cargar los datos
 
-Con el stack de Docker levantado (`docker compose up -d`) y las migraciones aplicadas:
+Con el stack de Docker levantado (`docker compose up -d`) y las migraciones aplicadas, primero los catálogos y luego los datos:
 
 ```bash
-# 0. Entidades y municipios (si no los cargó ya `migrate --seed`)
-docker compose exec app php artisan db:seed --class=StateSeeder
-docker compose exec app php artisan db:seed --class=CitySeeder
+# 1. Catálogos: entidades, municipios, puestos, roles, menú y administrador
+docker compose exec app php artisan db:seed
 
-# 1. Seed manual (vacía las tablas y reinicia los ids)
-docker compose exec -T postgres psql -U agencia -d agencia -v ON_ERROR_STOP=1 < database/schema/02_seed_manual.sql
-
-# 2. Seed masivo
+# 2. Datos del negocio: seed manual + volumen (vacía las tablas del negocio y reinicia los ids)
 cd database/seeds-python
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python seed.py                # dry-run: muestra conteos y no escribe nada
 .venv/bin/python seed.py --dsn postgresql://agencia:secret@localhost:5432/agencia
 ```
 
-El seed masivo se aplica en una transacción. Si lo ejecutas dos veces seguidas, la segunda aborta sin modificar nada; para repetirlo, ejecuta antes el seed manual. Los parámetros `--n-ventas`, `--n-ordenes` y `--n-inventario` cambian el volumen.
+Cada ejecución con `--dsn` vacía las tablas del negocio y vuelve a cargarlas, así que es seguro repetirla, pero borra cualquier dato que hayas creado a mano. Los parámetros `--n-ventas`, `--n-ordenes` y `--n-inventario` cambian el volumen.
 
 Para verificar el resultado:
 

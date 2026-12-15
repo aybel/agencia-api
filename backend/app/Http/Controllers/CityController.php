@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\FilterCityRequest;
+use App\Http\Requests\City\FilterCityRequest;
 use App\Http\Resources\CityResource;
 use App\Http\Responses\FilterResponse;
-use App\Repositories\CityRepositoryInterface;
+use App\Repositories\City\CityRepositoryInterface;
 use Illuminate\Http\JsonResponse;
 
 class CityController extends Controller

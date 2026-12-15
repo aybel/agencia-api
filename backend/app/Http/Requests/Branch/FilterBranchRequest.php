@@ -1,8 +1,10 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Branch;
 
-class FilterCityRequest extends FilterRequest
+use App\Http\Requests\FilterRequest;
+
+class FilterBranchRequest extends FilterRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -14,7 +16,8 @@ class FilterCityRequest extends FilterRequest
             return false;
         }
 
-        return true;
+        // 2. Verificar si el usuario tiene el permiso para ver sucursales
+        return $this->user()->can('branches.view_any');
     }
 
     /** @return array<string, 'string'|'integer'|'numeric'|'date'> */
@@ -22,9 +25,9 @@ class FilterCityRequest extends FilterRequest
     {
         return [
             'id' => 'integer',
-            'state_id' => 'integer',
-            'code' => 'string',
             'name' => 'string',
+            'city_id' => 'integer',
+            'address' => 'string',
             'created_at' => 'date',
             'updated_at' => 'date',
         ];

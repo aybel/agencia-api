@@ -26,6 +26,9 @@ class PermissionsSeeder extends Seeder
      */
     private const RESOURCES = [
         'branches' => ['view_any', 'view', 'create', 'update', 'delete'],
+        'customers' => ['view_any', 'view', 'create', 'update', 'delete'],
+        'employees' => ['view_any', 'view', 'create', 'update', 'delete'],
+        'vehicle_types' => ['view_any', 'view', 'create', 'update', 'delete'],
     ];
 
     /**
@@ -41,17 +44,41 @@ class PermissionsSeeder extends Seeder
      */
     private const ROLE_PERMISSIONS = [
         'manager' => [
-            'branches.view_any', 'branches.view',
+            'branches.view_any',
+            'branches.view',
+            'branches.create',
+            'branches.update',
             'sales.view',
-            'service_orders.view', 'service_types.view',
+            'service_orders.view',
+            'service_types.view',
+            'customers.view_any',
+            'customers.view',
+            'customers.create',
+            'customers.update',
+            'employees.view_any',
+            'employees.view',
+            'employees.create',
+            'employees.update',
+            'vehicle_types.view_any',
+            'vehicle_types.view',
+            'vehicle_types.create',
+            'vehicle_types.update',
+            'vehicle_types.delete',
         ],
         'seller' => [
-            'branches.view_any', 'branches.view',
+            'branches.view_any',
+            'branches.view',
             'sales.view',
+            'customers.view_any',
+            'customers.view',
         ],
         'service_advisor' => [
-            'branches.view_any', 'branches.view',
-            'service_orders.view', 'service_types.view',
+            'branches.view_any',
+            'branches.view',
+            'service_orders.view',
+            'service_types.view',
+            'customers.view_any',
+            'customers.view',
         ],
         'mechanic' => [
             'service_orders.view',

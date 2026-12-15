@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Resources\MenuItemResource;
-use App\Repositories\MenuItemRepositoryInterface;
+use App\Repositories\Menu\MenuItemRepositoryInterface;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 

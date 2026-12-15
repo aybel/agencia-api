@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Repositories;
+namespace App\Repositories\State;
 
 use App\Models\State;
 use App\Repositories\Concerns\AppliesStructuredFilters;
+use App\Repositories\State\StateRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 

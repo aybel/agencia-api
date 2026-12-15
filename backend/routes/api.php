@@ -3,8 +3,11 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\CityController;
+use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\StateController;
+use App\Http\Controllers\VehicleTypeController;
+use App\Models\VehicleType;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -15,7 +18,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('v1')->group(function () {
-    Route::get('/ping', fn () => response()->json(['status' => 'ok Acceso a la API correcto']));
+    Route::get('/ping', fn() => response()->json(['status' => 'ok Acceso a la API correcto']));
 
     Route::prefix('auth')->group(function () {
         Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
@@ -44,6 +47,21 @@ Route::prefix('v1')->group(function () {
             // Municipios: catálogo fijo, solo consulta.
             Route::prefix('cities')->group(function () {
                 Route::get('/filter', [CityController::class, 'filter']);
+            });
+            // Rutas para clientes
+            Route::prefix('customers')->group(function () {
+                Route::get('/filter', [CustomerController::class, 'filter'])->middleware('permission:customers.view_any');
+                Route::post('/filter', [CustomerController::class, 'filter'])->middleware('permission:customers.view_any');
+                Route::post('/', [CustomerController::class, 'store'])->middleware('permission:customers.create');
+                Route::put('/{id}', [CustomerController::class, 'update'])->middleware('permission:customers.update');
+                Route::delete('/{id}', [CustomerController::class, 'destroy'])->middleware('permission:customers.delete');
+            });
+            // Rutas para tipos de vehiculos
+            Route::prefix('vehicle_types')->group(function () {
+                Route::get('/filter', [VehicleTypeController::class, 'filter'])->middleware('permission:vehicle_types.view_any');
+                Route::post('/filter', [VehicleTypeController::class, 'filter'])->middleware('permission:vehicle_types.view_any');
+                Route::post('/', [VehicleTypeController::class, 'store'])->middleware('permission:vehicle_types.create');
+                Route::put('/{id}', [VehicleTypeController::class, 'update'])->middleware('permission:vehicle_types.update');
             });
         });
     });

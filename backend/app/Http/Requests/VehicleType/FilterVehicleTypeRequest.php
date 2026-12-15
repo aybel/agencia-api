@@ -1,8 +1,10 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\VehicleType;
 
-class FilterBranchRequest extends FilterRequest
+use App\Http\Requests\FilterRequest;
+
+class FilterVehicleTypeRequest extends FilterRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -15,7 +17,7 @@ class FilterBranchRequest extends FilterRequest
         }
 
         // 2. Verificar si el usuario tiene el permiso para ver sucursales
-        return $this->user()->can('branches.view_any');
+        return $this->user()->can('vehicle_types.view_any');
     }
 
     /** @return array<string, 'string'|'integer'|'numeric'|'date'> */
@@ -23,9 +25,9 @@ class FilterBranchRequest extends FilterRequest
     {
         return [
             'id' => 'integer',
-            'name' => 'string',
-            'city_id' => 'integer',
-            'address' => 'string',
+            'code' => 'string',
+            'name'=> 'string',
+            'is_active'=> 'boolean',
             'created_at' => 'date',
             'updated_at' => 'date',
         ];

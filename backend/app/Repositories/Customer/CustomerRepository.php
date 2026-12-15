@@ -1,17 +1,18 @@
 <?php
 
-namespace App\Repositories;
+namespace App\Repositories\Customer;
 
-use App\Models\Branch;
+use App\Models\Customer;
+use App\Repositories\Customer\CustomerRepositoryInterface;
 use App\Repositories\Concerns\AppliesStructuredFilters;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 
-class BranchRepository implements BranchRepositoryInterface
+class CustomerRepository implements CustomerRepositoryInterface
 {
     use AppliesStructuredFilters;
 
-    public function __construct(private readonly Branch $model) {}
+    public function __construct(private readonly Customer $model) {}
 
     public function filter(array $filters = [], ?array $orderBy = null, ?array $pagination = null): LengthAwarePaginator|Collection
     {
@@ -27,9 +28,12 @@ class BranchRepository implements BranchRepositoryInterface
     {
         return [
             'id',
-            'name',
+            'first_name',
+            'last_name',
+            'phone',
+            'email',
             'city_id',
-            'address',
+            'registration_date',
             'created_at',
             'updated_at',
         ];
@@ -41,19 +45,20 @@ class BranchRepository implements BranchRepositoryInterface
             'city.state:id,name,code,short_name', //Relacion de estado de la ciudad
         ];
     }
-    public function create(array $data): Branch
+    public function create(array $data): Customer
     {
         return $this->model->create($data);
     }
-    public function update(int $id, array $data): Branch
+    public function update(array $data, int $id): Customer
     {
-        $branch = $this->model->findOrFail($id);
-        $branch->fill($data);
-        $branch->save();
-        return $branch;
+        $customer = $this->model->findOrFail($id);
+        $customer->fill($data);
+        $customer->save();
+        return $customer;
     }
     public function delete(int $id): bool
     {
-        return $this->model->destroy($id);
+         return $this->model->destroy($id);
     }
 }
+

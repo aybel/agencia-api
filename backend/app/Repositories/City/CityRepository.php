@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Repositories;
+namespace App\Repositories\City;
 
 use App\Models\City;
+use App\Repositories\City\CityRepositoryInterface;
 use App\Repositories\Concerns\AppliesStructuredFilters;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;

@@ -1,8 +1,10 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\City;
 
-class FilterStateRequest extends FilterRequest
+use App\Http\Requests\FilterRequest;
+
+class FilterCityRequest extends FilterRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -17,12 +19,14 @@ class FilterStateRequest extends FilterRequest
         return true;
     }
 
-    public function filterableFields(): array
+    /** @return array<string, 'string'|'integer'|'numeric'|'date'> */
+    protected function filterableFields(): array
     {
         return [
             'id' => 'integer',
+            'state_id' => 'integer',
+            'code' => 'string',
             'name' => 'string',
-            'short_name' => 'string',
             'created_at' => 'date',
             'updated_at' => 'date',
         ];
