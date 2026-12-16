@@ -29,6 +29,8 @@ class PermissionsSeeder extends Seeder
         'customers' => ['view_any', 'view', 'create', 'update', 'delete'],
         'employees' => ['view_any', 'view', 'create', 'update', 'delete'],
         'vehicle_types' => ['view_any', 'view', 'create', 'update', 'delete'],
+        'brands'=> ['view_any','view', 'create', 'update','delete'],
+        'sub_brands'=> ['view_any','view', 'create', 'update','delete']
     ];
 
     /**
@@ -64,6 +66,16 @@ class PermissionsSeeder extends Seeder
             'vehicle_types.create',
             'vehicle_types.update',
             'vehicle_types.delete',
+            'brands.view_any',
+            'brands.view',
+            'brands.create',
+            'brands.update',
+            'brands.delete',
+            'sub_brands.view_any',
+            'sub_brands.view',
+            'sub_brands.create',
+            'sub_brands.update',
+            'sub_brands.delete'
         ],
         'seller' => [
             'branches.view_any',

@@ -2,12 +2,13 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BranchController;
+use App\Http\Controllers\BrandController;
 use App\Http\Controllers\CityController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\StateController;
 use App\Http\Controllers\VehicleTypeController;
-use App\Models\VehicleType;
+use App\Http\Controllers\SubBrandController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -62,6 +63,19 @@ Route::prefix('v1')->group(function () {
                 Route::post('/filter', [VehicleTypeController::class, 'filter'])->middleware('permission:vehicle_types.view_any');
                 Route::post('/', [VehicleTypeController::class, 'store'])->middleware('permission:vehicle_types.create');
                 Route::put('/{id}', [VehicleTypeController::class, 'update'])->middleware('permission:vehicle_types.update');
+            });
+            // Rutas para marcas
+            Route::prefix('brands')->group(function () {
+                Route::get('/filter', [BrandController::class, 'filter'])->middleware('permission:brands.view_any');
+                Route::post('/filter', [BrandController::class, 'filter'])->middleware('permission:brands.view_any');
+                Route::post('/', [BrandController::class, 'store'])->middleware('permission:brands.create');
+                Route::put('/{id}', [BrandController::class, 'update'])->middleware('permission:brands.update');
+            });
+             Route::prefix('sub_brands')->group(function () {
+                Route::get('/filter', [SubBrandController::class, 'filter'])->middleware('permission:sub_brands.view_any');
+                Route::post('/filter', [SubBrandController::class, 'filter'])->middleware('permission:sub_brands.view_any');
+                Route::post('/', [SubBrandController::class, 'store'])->middleware('permission:sub_brands.create');
+                Route::put('/{id}', [SubBrandController::class, 'update'])->middleware('permission:sub_brands.update');
             });
         });
     });
