@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\SoftDeletes;
+
 use App\Models\Concerns\RecordsAuthor;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Car extends Model
 {
+    use SoftDeletes;
+
     use RecordsAuthor;
     /** @use HasFactory<CarFactory> */
     use HasFactory;
@@ -30,7 +34,7 @@ class Car extends Model
     // Las FK se indican explícitamente: el nombre por defecto de Eloquent sale del nombre del método.
     public function subbrand(): BelongsTo
     {
-        return $this->belongsTo(SubBrand::class, 'sub_brand_id');
+        return $this->belongsTo(SubBrand::class, 'sub_brand_id')->withTrashed();
     }
 
     public function vehicletype(): BelongsTo
@@ -40,7 +44,7 @@ class Car extends Model
 
     public function branch(): BelongsTo
     {
-        return $this->belongsTo(Branch::class, 'branch_id');
+        return $this->belongsTo(Branch::class, 'branch_id')->withTrashed();
     }
 
     public function usercreated(): BelongsTo

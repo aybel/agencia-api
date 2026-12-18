@@ -15,12 +15,12 @@ class StoreCarRequest extends FormRequest
         return [
             'sub_brand_id' => ['required', 'integer', 'exists:sub_brands,id'],
             'vehicle_type_id' => ['required', 'integer', 'exists:vehicle_types,id'],
-            'brand_id' => ['required', 'integer', 'exists:brands,id'],
-            'model_year' => ['required', 'integer','min:1900', 'max:' . (date('Y') + 1)],
+            'branch_id' => ['required', 'integer', 'exists:branches,id'],
+            'model_year' => ['required', 'integer', 'min:1900', 'max:' . (date('Y') + 1)],
             'mileage' => ['required', 'integer', 'min:0'],
             'price_mxn' => ['required', 'numeric', 'min:0'],
             'status' => ['required', 'string', 'max:10', 'in:new,used,sold'],
-            'vin' => ['nullable', 'string', 'size:17', 'alpha_num', 'unique:vehicles,vin'],
+            'vin' => ['nullable', 'string', 'size:17', 'alpha_num', 'unique:cars,vin'],
             'license_plate' => ['nullable', 'string', 'max:15'],
             'color' => ['nullable', 'string', 'max:30'],
         ];
@@ -38,10 +38,10 @@ class StoreCarRequest extends FormRequest
             'vehicle_type_id.integer'  => 'El tipo de vehículo debe ser un número entero.',
             'vehicle_type_id.exists'   => 'El tipo de vehículo seleccionado no existe.',
 
-            // brand_id
-            'brand_id.required' => 'La marca es obligatoria.',
-            'brand_id.integer'  => 'La marca debe ser un número entero.',
-            'brand_id.exists'   => 'La marca seleccionada no existe.',
+            // branch_id
+            'branch_id.required' => 'La sucursal es obligatoria.',
+            'branch_id.integer'  => 'La sucursal debe ser un número entero.',
+            'branch_id.exists'   => 'La sucursal seleccionada no existe.',
 
             // model_year
             'model_year.required' => 'El año del modelo es obligatorio.',
