@@ -19,3 +19,6 @@ venv/
 database/seeds-python/out/
 
 # El Laravel tiene su propio backend/.gitignore (vendor, storage, etc.)
+
+# Instaladores binarios: pesan demasiado para git
+*.deb

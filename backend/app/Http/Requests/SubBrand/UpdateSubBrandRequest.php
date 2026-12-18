@@ -14,7 +14,7 @@ class UpdateSubBrandRequest extends FormRequest
     {
         return [
             "name" => ['required', 'string', 'max:50'],
-            "brand_id" => ['required', 'integer', 'exists:brand,id'],
+            "brand_id" => ['required', 'integer', 'exists:brands,id'],
         ];
     }
     public function messages()

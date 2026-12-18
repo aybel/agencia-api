@@ -125,7 +125,7 @@ TABLAS: dict[str, list[str]] = {
     "service_types": ["id", "name", "base_price_mxn", *_TS],
     "customers": ["id", "first_name", "last_name", "email", "phone", "city_id", "registration_date", *_TS],
     "cars": [
-        "id", "brand_id", "sub_brand_id", "vehicle_type_id", "model_year", "mileage", "price_mxn", "status", "branch_id", *_TS,
+        "id", "sub_brand_id", "vehicle_type_id", "model_year", "mileage", "price_mxn", "status", "branch_id", *_TS,
     ],
     "sales": [
         "id", "car_id", "customer_id", "employee_id", "branch_id", "status", "sale_date", "car_status_at_sale",
@@ -187,8 +187,7 @@ CODIGO_DE_PUESTO = {"seller": "01", "manager": "02", "service_advisor": "03", "m
 JOB_TITLE_IDS_POR_DEFECTO = {"seller": 1, "manager": 2, "service_advisor": 3, "mechanic": 5}
 # Ids de vehicle_types tal como los crea la migración.
 VEHICLE_TYPE_IDS_POR_DEFECTO = {"auto": 1, "suv": 2, "pickup": 3, "van": 4, "truck": 5}
-# Ids de brands y sub_brands para el dry-run (solo marcadores: el dry-run no escribe nada). Al aplicar se consultan a la base.
-MARCA_IDS_POR_DEFECTO = {m: i for i, m in enumerate(dict.fromkeys(marca for marca, *_ in CATALOGO), start=1)}
+# Ids de sub_brands para el dry-run (solo marcadores: el dry-run no escribe nada). Al aplicar se consultan a la base.
 SUBMARCA_IDS_POR_DEFECTO = {(marca, modelo): i for i, (marca, modelo, *_) in enumerate(CATALOGO, start=1)}
 def municipios_desde_csv() -> dict[tuple[str, str], int]:
     """Ids de cities tal como los crea CitySeeder: el orden del archivo (1, 2, 3...). Solo para el dry-run."""
@@ -202,7 +201,6 @@ def generar(
     job_title_ids: dict[str, int] | None = None,
     vehicle_type_ids: dict[str, int] | None = None,
     city_ids: dict[tuple[str, str], int] | None = None,
-    marca_ids: dict[str, int] | None = None,
     submarca_ids: dict[tuple[str, str], int] | None = None,
 ) -> dict[str, list[tuple]]:
     """`delivered_status_id` es el id del estatus `delivered` en service_order_statuses.
@@ -211,13 +209,11 @@ def generar(
     que crean las migraciones; al aplicar se consultan a la base.
     `vehicle_type_ids` mapea el código de cada tipo de vehículo (`auto`, `suv`...) al id de vehicle_types, con la misma regla.
     `city_ids` mapea (clave de entidad, clave de municipio) al id de cities. En el dry-run se leen de cities.csv.
-    `marca_ids` mapea el nombre de la marca al id de brands, y `submarca_ids` mapea (marca, submarca) al id de sub_brands.
-    En el dry-run se usan marcadores (MARCA_IDS_POR_DEFECTO, SUBMARCA_IDS_POR_DEFECTO).
+    `submarca_ids` mapea (marca, submarca) al id de sub_brands. En el dry-run se usa SUBMARCA_IDS_POR_DEFECTO.
     """
     job_title_ids = job_title_ids or JOB_TITLE_IDS_POR_DEFECTO
     vehicle_type_ids = vehicle_type_ids or VEHICLE_TYPE_IDS_POR_DEFECTO
     city_ids = city_ids or municipios_desde_csv()
-    marca_ids = marca_ids or MARCA_IDS_POR_DEFECTO
     submarca_ids = submarca_ids or SUBMARCA_IDS_POR_DEFECTO
     t: dict[str, list[tuple]] = {nombre: [] for nombre in TABLAS}
     ciudad = dict(MUNICIPIOS_BASE)  # id de sucursal -> (entidad, municipio)
@@ -314,7 +310,7 @@ def generar(
         km = 0 if edad == 0 else edad * (8000 + crc(f"auto-km-{n}") % 14000)
         id_auto = base_auto + n
         t["cars"].append((
-            id_auto, marca_ids[brand], submarca_ids[(brand, model)], vehicle_type_ids[tipo],
+            id_auto, submarca_ids[(brand, model)], vehicle_type_ids[tipo],
             model_year, km, precio, "sold", suc, EPOCH, ts(fecha),
         ))
         precio_auto[id_auto], suc_auto[id_auto], nuevo_auto[id_auto] = precio, suc, km == 0
@@ -329,7 +325,7 @@ def generar(
         km = 0 if edad == 0 else edad * (8000 + crc(f"inv-km-{n}") % 14000)
         id_auto = base_auto + p.n_ventas + n
         t["cars"].append((
-            id_auto, marca_ids[brand], submarca_ids[(brand, model)], vehicle_type_ids[tipo], 2024 - edad, km, precio,
+            id_auto, submarca_ids[(brand, model)], vehicle_type_ids[tipo], 2024 - edad, km, precio,
             "new" if edad == 0 else "used", suc, EPOCH, EPOCH,
         ))
         precio_auto[id_auto], suc_auto[id_auto], nuevo_auto[id_auto] = precio, suc, km == 0
@@ -437,16 +433,14 @@ def tipos_de_vehiculo(cur) -> dict[str, int]:
     if faltan:
         sys.exit(f"Abortado: faltan los tipos de vehículo {faltan} en vehicle_types. Ejecuta php artisan migrate.")
     return por_codigo
-def marcas(cur) -> tuple[dict[str, int], dict[tuple[str, str], int]]:
-    """Ids de brands y sub_brands: (marca -> id, (marca, submarca) -> id)."""
-    cur.execute("SELECT b.name, sb.name, sb.id, b.id FROM sub_brands sb JOIN brands b ON b.id = sb.brand_id")
-    filas = cur.fetchall()
-    submarca_ids = {(marca, modelo): id_sub for marca, modelo, id_sub, _ in filas}
-    marca_ids = {marca: id_marca for marca, _modelo, _sub, id_marca in filas}
+def submarcas(cur) -> dict[tuple[str, str], int]:
+    """Ids de sub_brands por (marca, submarca). La marca de cada auto se obtiene desde su submarca."""
+    cur.execute("SELECT b.name, sb.name, sb.id FROM sub_brands sb JOIN brands b ON b.id = sb.brand_id")
+    submarca_ids = {(marca, modelo): id_sub for marca, modelo, id_sub in cur.fetchall()}
     faltan = sorted({(marca, modelo) for marca, modelo, *_ in CATALOGO} - submarca_ids.keys())
     if faltan:
         sys.exit(f"Abortado: faltan las submarcas {faltan} en sub_brands. Ejecuta php artisan db:seed (BrandSeeder).")
-    return marca_ids, submarca_ids
+    return submarca_ids
 
 
 def municipios(cur) -> dict[tuple[str, str], int]:
@@ -457,6 +451,25 @@ def municipios(cur) -> dict[tuple[str, str], int]:
     if faltan:
         sys.exit(f"Abortado: faltan los municipios {faltan} en cities. Ejecuta php artisan db:seed o 01_catalogos_mx.sql.")
     return por_clave
+# Asigna el usuario del sistema (id 1) como autor de las filas sin autor. Mismo bloque que 02_seed_manual.sql.
+AUTORIA_SQL = """
+DO $$
+DECLARE
+    t record;
+    sistema bigint := (SELECT id FROM users WHERE id = 1);
+BEGIN
+    FOR t IN SELECT table_name FROM information_schema.columns
+             WHERE column_name = 'created_by_user_id' AND table_schema = current_schema() LOOP
+        EXECUTE format('UPDATE %I SET created_by_user_id = $1 WHERE created_by_user_id IS NULL', t.table_name) USING sistema;
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema()
+                   AND table_name = t.table_name AND column_name = 'updated_by_user_id') THEN
+            EXECUTE format('UPDATE %I SET updated_by_user_id = $1 WHERE updated_by_user_id IS NULL', t.table_name) USING sistema;
+        END IF;
+    END LOOP;
+END $$;
+"""
+
+
 def seed_manual_sql() -> str:
     """Contenido de 02_seed_manual.sql sin BEGIN/COMMIT: la transacción la abre este script."""
     texto = SEED_MANUAL.read_text(encoding="utf-8")
@@ -471,10 +484,9 @@ def aplicar(dsn: str, params: Parametros) -> dict[str, list[tuple]]:
         # los ids que genera `generar` (BASE + n) quedan contiguos a él.
         cur.execute(seed_manual_sql())
 
-        marca_ids, submarca_ids = marcas(cur)
         datos = generar(
             params, estatus_entregado(cur), puestos(cur), tipos_de_vehiculo(cur), municipios(cur),
-            marca_ids=marca_ids, submarca_ids=submarca_ids,
+            submarca_ids=submarcas(cur),
         )
 
         for tabla, cols in TABLAS.items():
@@ -483,6 +495,9 @@ def aplicar(dsn: str, params: Parametros) -> dict[str, list[tuple]]:
             cur.executemany(sql, datos[tabla])
             # Los ids se insertaron explícitos: alinear la secuencia para futuros INSERT sin id.
             cur.execute(f"SELECT setval(pg_get_serial_sequence('{tabla}', 'id'), (SELECT MAX(id) FROM {tabla}))")
+
+        # Autoría de las filas generadas: el usuario del sistema (id 1), igual que el seed manual.
+        cur.execute(AUTORIA_SQL)
 
     return datos
 

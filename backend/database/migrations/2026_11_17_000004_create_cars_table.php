@@ -12,9 +12,8 @@ return new class extends Migration
         Schema::create('cars', function (Blueprint $table) {
             $table->comment('Vehículos: inventario de la agencia y autos que pasan por el taller');
             $table->id()->comment('Identificador único del auto');
-            $table->foreignId('brand_id')->comment('Marca del auto (brands.id). Por ejemplo Nissan')->constrained()->restrictOnDelete();
-            // Sin constrained(): la llave foránea es la compuesta de abajo, que también exige que la submarca sea de esa marca.
-            $table->foreignId('sub_brand_id')->comment('Submarca o línea del auto (sub_brands.id). Por ejemplo Versa. Debe pertenecer a brand_id');
+            // La marca se obtiene desde la submarca (sub_brands.brand_id), así que el auto no la guarda.
+            $table->foreignId('sub_brand_id')->comment('Submarca o línea del auto (sub_brands.id). Por ejemplo Versa. Su marca está en sub_brands.brand_id')->constrained()->restrictOnDelete();
             $table->foreignId('vehicle_type_id')->comment('Tipo de vehículo (vehicle_types.id). Por ejemplo SUV')->constrained()->restrictOnDelete();
             $table->integer('model_year')->comment('Año del modelo');
             // Último kilometraje registrado. Se actualiza con el de cada orden de servicio.
@@ -30,9 +29,6 @@ return new class extends Migration
             $table->timestamp('created_at')->nullable()->comment('Fecha y hora de creación del registro');
             $table->timestamp('updated_at')->nullable()->comment('Fecha y hora de la última modificación del registro');
         });
-
-        // La submarca debe pertenecer a la marca del auto: una sola llave compuesta lo garantiza en la base.
-        DB::statement('ALTER TABLE cars ADD CONSTRAINT cars_sub_brand_brand_fk FOREIGN KEY (sub_brand_id, brand_id) REFERENCES sub_brands (id, brand_id) ON DELETE RESTRICT');
 
         // CHECK en lugar de ENUM nativo (ver docs/decisiones.md, decisión 2)
         DB::statement("ALTER TABLE cars ADD CONSTRAINT cars_status_check CHECK (status IN ('new', 'used', 'sold'))");

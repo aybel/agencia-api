@@ -17,9 +17,6 @@ return new class extends Migration
             $table->timestamp('updated_at')->nullable()->comment('Fecha y hora de la última modificación del registro');
 
             $table->unique(['brand_id', 'name'], 'sub_brands_brand_name_unique');
-            // Llave única compuesta: la usan las llaves foráneas de cars para garantizar que
-            // la marca del auto sea la dueña de su submarca (ver la migración de cars).
-            $table->unique(['id', 'brand_id'], 'sub_brands_id_brand_unique');
         });
     }
 

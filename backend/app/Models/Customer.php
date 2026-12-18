@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsAuthor;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Customer extends Model
 {
+    use RecordsAuthor;
+
 
  protected $fillable = [
         'first_name',

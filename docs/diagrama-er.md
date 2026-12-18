@@ -12,8 +12,6 @@ erDiagram
     JOB_TITLES ||--o{ EMPLOYEES : "holds"
     VEHICLE_TYPES ||--o{ CARS : "classifies"
     BRANDS ||--o{ SUB_BRANDS : "has"
-    BRANDS ||--o{ CARS : "is the brand of"
-    SUB_BRANDS ||--o{ CARS : "is the model of"
     EMPLOYEES ||--o{ EMPLOYEE_SPECIALIZATIONS : "works with"
     VEHICLE_TYPES |o--o{ EMPLOYEE_SPECIALIZATIONS : "allows"
     JOB_TITLES ||--o{ JOB_TITLE_ROLE : "suggests"
@@ -149,7 +147,6 @@ erDiagram
 
     CARS {
         bigint id PK
-        bigint brand_id FK
         bigint sub_brand_id FK
         bigint vehicle_type_id FK
         int model_year

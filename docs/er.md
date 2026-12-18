@@ -37,8 +37,6 @@ erDiagram
     JOB_TITLES ||--o{ EMPLOYEES : "holds"
     VEHICLE_TYPES ||--o{ CARS : "classifies"
     BRANDS ||--o{ SUB_BRANDS : "has"
-    BRANDS ||--o{ CARS : "is the brand of"
-    SUB_BRANDS ||--o{ CARS : "is the model of"
     EMPLOYEES ||--o{ EMPLOYEE_SPECIALIZATIONS : "works with"
     VEHICLE_TYPES |o--o{ EMPLOYEE_SPECIALIZATIONS : "allows"
     BRANCHES ||--o{ CARS : "stocks"
@@ -130,7 +128,6 @@ erDiagram
 
     CARS {
         bigint id PK
-        bigint brand_id FK
         bigint sub_brand_id FK
         bigint vehicle_type_id FK
         int model_year
@@ -229,6 +226,8 @@ erDiagram
 ## Tablas
 
 Las llaves foráneas de `employees` y `cars` aceptan `NULL` y no definen `ON DELETE`: el comportamiento por defecto rechaza el borrado de un registro con hijos. En las ventas y el taller (`sales`, `service_orders` y las tablas que dependen de ellas) las llaves de negocio son `ON DELETE RESTRICT`, y las que apuntan a `users` son `ON DELETE SET NULL` (excepto `sales.discount_approved_by_user_id`, que es `RESTRICT`). `created_at` y `updated_at` son `TIMESTAMP(0)` sin zona horaria y aceptan `NULL` (Eloquent los llena al crear y actualizar).
+
+**Autoría.** Las tablas de negocio y catálogos tienen `created_by_user_id` y `updated_by_user_id`: FK a `users`, `ON DELETE SET NULL`, `NULL` permitido. `sale_transfers` y `service_order_histories` solo tienen `created_by_user_id`, porque son de solo inserción. Los llena el trait `RecordsAuthor` con el usuario autenticado. Sin usuario (seeds y comandos) usan el usuario del sistema, `AUDIT_SYSTEM_USER_ID` (1, el administrador). Ese valor solo se usa si el usuario existe; en una base vacía, el seed de catálogos deja `NULL` y `DatabaseSeeder` lo completa al final. `RecordsAuthor` solo aplica a cambios hechos con Eloquent. Las inserciones con `DB::table` o SQL directo deben pasar el usuario explícitamente.
 
 ### `states` (entidades federativas)
 
@@ -367,7 +366,7 @@ El seed asigna el tipo por modelo: 16 modelos `auto`, 11 `suv` y 3 `pickup` (Ran
 
 ### `brands` y `sub_brands` (marcas y submarcas)
 
-Catálogos de la marca y la submarca (línea) de cada auto. Los carga `BrandSeeder` (`php artisan db:seed`). Los nombres de submarca son únicos dentro de su marca, y `sub_brands` tiene una llave única `(id, brand_id)` que usa la llave compuesta de `cars`.
+Catálogos de la marca y la submarca (línea) de cada auto. Los carga `BrandSeeder` (`php artisan db:seed`). Los nombres de submarca son únicos dentro de su marca. Los autos referencian solo la submarca; su marca se obtiene desde `sub_brands.brand_id`.
 
 | Tabla | Columnas |
 | --- | --- |
@@ -379,8 +378,7 @@ Catálogos de la marca y la submarca (línea) de cada auto. Los carga `BrandSeed
 | Columna | Tipo | Restricciones |
 | --- | --- | --- |
 | `id` | BIGSERIAL | PK |
-| `brand_id` | BIGINT | NOT NULL, FK → `brands`, `ON DELETE RESTRICT`. Marca (por ejemplo `Nissan`) |
-| `sub_brand_id` | BIGINT | NOT NULL. Submarca o línea (por ejemplo `Versa`). Debe pertenecer a `brand_id`: una llave foránea compuesta `(sub_brand_id, brand_id)` → `sub_brands (id, brand_id)` lo garantiza en la base |
+| `sub_brand_id` | BIGINT | NOT NULL, FK → `sub_brands`, `ON DELETE RESTRICT`. Submarca o línea (por ejemplo `Versa`). Su marca se obtiene desde `sub_brands.brand_id`, así que el auto no la guarda |
 | `vehicle_type_id` | BIGINT | NOT NULL, FK → `vehicle_types`, `ON DELETE RESTRICT`. Tipo de vehículo |
 | `model_year` | INTEGER | NOT NULL (año del modelo) |
 | `mileage` | INTEGER | NOT NULL. Último kilometraje registrado: se actualiza con cada orden de servicio |

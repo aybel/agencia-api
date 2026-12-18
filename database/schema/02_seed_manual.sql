@@ -107,24 +107,24 @@ INSERT INTO service_types (name, base_price_mxn) VALUES
 ('Diagnóstico computarizado', 1000.00);
 
 -- Cars
-INSERT INTO cars (brand_id, sub_brand_id, vehicle_type_id, model_year, mileage, price_mxn, status, branch_id) VALUES
-((SELECT id FROM brands WHERE name = 'Nissan'), pg_temp.sub_brand_id('Nissan', 'Versa'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 325000.00, 'sold', 1),
-((SELECT id FROM brands WHERE name = 'Toyota'), pg_temp.sub_brand_id('Toyota', 'Corolla'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2022, 45000, 290000.00, 'sold', 1),
-((SELECT id FROM brands WHERE name = 'Honda'), pg_temp.sub_brand_id('Honda', 'Civic'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2021, 62000, 340000.00, 'sold', 2),
-((SELECT id FROM brands WHERE name = 'Mazda'), pg_temp.sub_brand_id('Mazda', 'Mazda 3'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2023, 0, 380000.00, 'sold', 2),
-((SELECT id FROM brands WHERE name = 'Volkswagen'), pg_temp.sub_brand_id('Volkswagen', 'Jetta'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2020, 80000, 250000.00, 'sold', 3),
-((SELECT id FROM brands WHERE name = 'Ford'), pg_temp.sub_brand_id('Ford', 'Mustang'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2022, 15000, 850000.00, 'sold', 1),
-((SELECT id FROM brands WHERE name = 'Chevrolet'), pg_temp.sub_brand_id('Chevrolet', 'Aveo'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 260000.00, 'sold', 3),
-((SELECT id FROM brands WHERE name = 'Kia'), pg_temp.sub_brand_id('Kia', 'Rio'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2019, 95000, 190000.00, 'sold', 2),
-((SELECT id FROM brands WHERE name = 'Nissan'), pg_temp.sub_brand_id('Nissan', 'Sentra'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2021, 35000, 320000.00, 'sold', 1),
-((SELECT id FROM brands WHERE name = 'Hyundai'), pg_temp.sub_brand_id('Hyundai', 'Elantra'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 360000.00, 'sold', 3),
-((SELECT id FROM brands WHERE name = 'Toyota'), pg_temp.sub_brand_id('Toyota', 'RAV4'), (SELECT id FROM vehicle_types WHERE code = 'suv'), 2022, 30000, 480000.00, 'sold', 2),
-((SELECT id FROM brands WHERE name = 'Mazda'), pg_temp.sub_brand_id('Mazda', 'CX-5'), (SELECT id FROM vehicle_types WHERE code = 'suv'), 2021, 40000, 450000.00, 'sold', 1),
-((SELECT id FROM brands WHERE name = 'Peugeot'), pg_temp.sub_brand_id('Peugeot', '208'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 310000.00, 'new', 1),
-((SELECT id FROM brands WHERE name = 'Renault'), pg_temp.sub_brand_id('Renault', 'Kwid'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2023, 0, 210000.00, 'new', 3),
-((SELECT id FROM brands WHERE name = 'Nissan'), pg_temp.sub_brand_id('Nissan', 'Kicks'), (SELECT id FROM vehicle_types WHERE code = 'suv'), 2023, 12000, 350000.00, 'used', 2),
-((SELECT id FROM brands WHERE name = 'Honda'), pg_temp.sub_brand_id('Honda', 'CR-V'), (SELECT id FROM vehicle_types WHERE code = 'suv'), 2022, 25000, 520000.00, 'used', 1),
-((SELECT id FROM brands WHERE name = 'Volkswagen'), pg_temp.sub_brand_id('Volkswagen', 'Virtus'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 340000.00, 'new', 2);
+INSERT INTO cars (sub_brand_id, vehicle_type_id, model_year, mileage, price_mxn, status, branch_id) VALUES
+(pg_temp.sub_brand_id('Nissan', 'Versa'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 325000.00, 'sold', 1),
+(pg_temp.sub_brand_id('Toyota', 'Corolla'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2022, 45000, 290000.00, 'sold', 1),
+(pg_temp.sub_brand_id('Honda', 'Civic'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2021, 62000, 340000.00, 'sold', 2),
+(pg_temp.sub_brand_id('Mazda', 'Mazda 3'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2023, 0, 380000.00, 'sold', 2),
+(pg_temp.sub_brand_id('Volkswagen', 'Jetta'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2020, 80000, 250000.00, 'sold', 3),
+(pg_temp.sub_brand_id('Ford', 'Mustang'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2022, 15000, 850000.00, 'sold', 1),
+(pg_temp.sub_brand_id('Chevrolet', 'Aveo'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 260000.00, 'sold', 3),
+(pg_temp.sub_brand_id('Kia', 'Rio'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2019, 95000, 190000.00, 'sold', 2),
+(pg_temp.sub_brand_id('Nissan', 'Sentra'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2021, 35000, 320000.00, 'sold', 1),
+(pg_temp.sub_brand_id('Hyundai', 'Elantra'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 360000.00, 'sold', 3),
+(pg_temp.sub_brand_id('Toyota', 'RAV4'), (SELECT id FROM vehicle_types WHERE code = 'suv'), 2022, 30000, 480000.00, 'sold', 2),
+(pg_temp.sub_brand_id('Mazda', 'CX-5'), (SELECT id FROM vehicle_types WHERE code = 'suv'), 2021, 40000, 450000.00, 'sold', 1),
+(pg_temp.sub_brand_id('Peugeot', '208'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 310000.00, 'new', 1),
+(pg_temp.sub_brand_id('Renault', 'Kwid'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2023, 0, 210000.00, 'new', 3),
+(pg_temp.sub_brand_id('Nissan', 'Kicks'), (SELECT id FROM vehicle_types WHERE code = 'suv'), 2023, 12000, 350000.00, 'used', 2),
+(pg_temp.sub_brand_id('Honda', 'CR-V'), (SELECT id FROM vehicle_types WHERE code = 'suv'), 2022, 25000, 520000.00, 'used', 1),
+(pg_temp.sub_brand_id('Volkswagen', 'Virtus'), (SELECT id FROM vehicle_types WHERE code = 'auto'), 2024, 0, 340000.00, 'new', 2);
 
 -- Sales (enero a junio de 2024). Todas cerradas (completed). El resto de columnas se deriva del auto:
 -- precio de lista y sucursal (cars), descuento = lista menos precio final, IVA contenido en el precio
@@ -196,5 +196,24 @@ UPDATE service_orders SET created_at = check_in_date,
                           updated_at = COALESCE(delivery_date, check_in_date);
 UPDATE service_order_items i SET created_at = o.created_at, updated_at = o.created_at
     FROM service_orders o WHERE o.id = i.service_order_id;
+
+-- ----------------------------------------------------------
+-- Autoría: las filas sin autor quedan a nombre del usuario del sistema (id 1, el administrador).
+-- Si ese usuario no existe, quedan en NULL.
+-- ----------------------------------------------------------
+DO $$
+DECLARE
+    t record;
+    sistema bigint := (SELECT id FROM users WHERE id = 1);
+BEGIN
+    FOR t IN SELECT table_name FROM information_schema.columns
+             WHERE column_name = 'created_by_user_id' AND table_schema = current_schema() LOOP
+        EXECUTE format('UPDATE %I SET created_by_user_id = $1 WHERE created_by_user_id IS NULL', t.table_name) USING sistema;
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema()
+                   AND table_name = t.table_name AND column_name = 'updated_by_user_id') THEN
+            EXECUTE format('UPDATE %I SET updated_by_user_id = $1 WHERE updated_by_user_id IS NULL', t.table_name) USING sistema;
+        END IF;
+    END LOOP;
+END $$;
 
 COMMIT;

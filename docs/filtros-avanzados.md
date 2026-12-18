@@ -38,7 +38,7 @@ Content-Type: application/json
 {
   "filters": [
     { "field": "status", "operator": "eq", "value": "sold" },
-    { "field": "brand_id", "operator": "eq", "value": 3 },
+    { "field": "sub_brand_id", "operator": "eq", "value": 10 },
     { "field": "price_mxn", "operator": "between", "value": [200000, 400000] }
   ],
   "order_by": { "column": "price_mxn", "direction": "desc" },
@@ -53,7 +53,7 @@ Todas las claves son opcionales. Los filtros se combinan con `AND`.
 ```json
 {
   "success": true,
-  "data": [ { "id": 6, "brand_id": 3, "sub_brand_id": 10, "...": "..." } ],
+  "data": [ { "id": 6, "sub_brand_id": 10, "...": "..." } ],
   "meta": {
     "total": 2417, "per_page": 20, "current_page": 1, "last_page": 121,
     "from": 1, "to": 20, "is_paginated": true
@@ -206,7 +206,7 @@ class CarRepository implements CarRepositoryInterface
     /** @return list<string> */
     protected function getAllowedFilterFields(): array
     {
-        return ['id', 'brand_id', 'sub_brand_id', 'model_year', 'mileage', 'price_mxn', 'status', 'branch_id', 'color', 'created_at', 'updated_at'];
+        return ['id', 'sub_brand_id', 'model_year', 'mileage', 'price_mxn', 'status', 'branch_id', 'color', 'created_at', 'updated_at'];
     }
 }
 ```
@@ -252,7 +252,6 @@ class FilterCarRequest extends FilterRequest
     {
         return [
             'id' => 'integer',
-            'brand_id' => 'integer',
             'sub_brand_id' => 'integer',
             'color' => 'string',
             'model_year' => 'integer',
@@ -294,7 +293,6 @@ class CarResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'brand_id' => $this->brand_id,
             'sub_brand_id' => $this->sub_brand_id,
             'color' => $this->color,
             'model_year' => $this->model_year,
@@ -407,7 +405,7 @@ Prueba los casos de la sección 6.
 | `startsWith` | Empieza con (distingue mayúsculas) | texto | `{"field":"color","operator":"startsWith","value":"Bl"}` |
 | `endsWith` | Termina con (distingue mayúsculas) | texto | `{"field":"color","operator":"endsWith","value":"o"}` |
 | `in` | Está en la lista (máx. 100) | arreglo | `{"field":"sub_brand_id","operator":"in","value":[1,4]}` |
-| `nin` | No está en la lista (máx. 100) | arreglo | `{"field":"brand_id","operator":"nin","value":[2]}` |
+| `nin` | No está en la lista (máx. 100) | arreglo | `{"field":"sub_brand_id","operator":"nin","value":[2]}` |
 | `between` | Entre dos valores, inclusivo | arreglo de 2 | `{"field":"price_mxn","operator":"between","value":[300000,400000]}` |
 | `null` | Es nulo | no lleva | `{"field":"branch_id","operator":"null"}` |
 | `notnull` | No es nulo | no lleva | `{"field":"branch_id","operator":"notnull"}` |
@@ -446,7 +444,7 @@ curl -s -X POST http://localhost:8000/api/v1/auth/cars/filter \
 ```bash
 curl -s -X POST http://localhost:8000/api/v1/auth/cars/filter \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -H "Accept: application/json" \
-  -d '{"filters":[{"field":"brand_id","operator":"in","value":[2,5]}]}'
+  -d '{"filters":[{"field":"sub_brand_id","operator":"in","value":[2,5]}]}'
 ```
 
 **Por `GET`** (útil para enlaces y pruebas rápidas; los filtros van en la URL como arreglos):
@@ -530,7 +528,7 @@ Ejemplo de `422`:
 | `job_titles` | `id` integer, `code` string, `name` string, `is_active` (booleano: ver nota) |
 | `vehicle_types` | `id` integer, `code` string, `name` string, `is_active` (booleano: ver nota) |
 | `employee_specializations` | `id` integer, `employee_id` integer, `vehicle_type_id` integer, `car_condition` string, `created_at` date, `updated_at` date |
-| `cars` | `id` integer, `brand_id` integer, `sub_brand_id` integer, `vehicle_type_id` integer, `model_year` integer, `mileage` integer, `price_mxn` numeric, `status` string, `branch_id` integer, `vin` string, `license_plate` string, `color` string, `created_at` date, `updated_at` date |
+| `cars` | `id` integer, `sub_brand_id` integer, `vehicle_type_id` integer, `model_year` integer, `mileage` integer, `price_mxn` numeric, `status` string, `branch_id` integer, `vin` string, `license_plate` string, `color` string, `created_at` date, `updated_at` date |
 | `sales` | `id` integer, `car_id` integer, `customer_id` integer, `employee_id` integer, `branch_id` integer, `status` string, `sale_date` date, `list_price_mxn` numeric, `discount_mxn` numeric, `final_price_mxn` numeric, `tax_mxn` numeric, `net_sale_price_mxn` numeric, `created_at` date, `updated_at` date |
 | `service_types` | `id` integer, `name` string, `base_price_mxn` numeric, `is_active` (booleano: ver nota), `created_at` date, `updated_at` date |
 | `service_orders` | `id` integer, `car_id` integer, `customer_id` integer, `employee_id` integer, `branch_id` integer, `status_id` integer, `check_in_date` date, `estimated_delivery_date` date, `delivery_date` date, `mileage_in` integer, `mileage_out` integer, `total_mxn` numeric, `created_at` date, `updated_at` date |
@@ -555,7 +553,7 @@ Ejemplo de `422`:
 - **Límites.** Máximo 100 registros por página, 20 filtros por petición y 100 valores por lista.
 - **Solo columnas propias.** No se filtra por campos de tablas relacionadas (por ejemplo, ventas por ciudad del cliente). Se filtra por la llave foránea (`customer_id`). Si se necesita filtrar por relación, hay que extender el trait de forma deliberada. Las relaciones de `getRelations()` solo se cargan para mostrarlas.
 - **Relaciones fijas.** Cada repository decide qué relaciones devuelve y el cliente no puede cambiarlas. Revisa sus consultas y su peso con cada modelo nuevo (sección 10). La alternativa de dejar que el cliente las pida está en la sección 11.
-- **Índices.** Crea índices en las columnas que se filtren con frecuencia (por ejemplo `cars(brand_id)`, `sales(sale_date)`). `ilike`, `like` y `endsWith` con comodín al inicio no aprovechan un índice normal.
+- **Índices.** Crea índices en las columnas que se filtren con frecuencia (por ejemplo `cars(sub_brand_id)`, `sales(sale_date)`). `ilike`, `like` y `endsWith` con comodín al inicio no aprovechan un índice normal.
 - **Mayúsculas y acentos.** `ilike` ignora mayúsculas pero no acentos (`Mexico` no encuentra `México`).
 - **Operadores y `like`.** `like`, `startsWith` y `endsWith` distinguen mayúsculas, como en el modelo original. Usa `ilike` para búsquedas de texto libre.
 - **Endpoints legacy.** No elimines `/all` ni `/search` hasta completar la migración de cada entidad.

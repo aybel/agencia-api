@@ -6,6 +6,8 @@ use App\Repositories\Branch\BranchRepository;
 use App\Repositories\Branch\BranchRepositoryInterface;
 use App\Repositories\Brand\BrandRepository;
 use App\Repositories\Brand\BrandRepositoryInterface;
+use App\Repositories\Car\CarRepository;
+use App\Repositories\Car\CarRepositoryInterface;
 use App\Repositories\City\CityRepository;
 use App\Repositories\City\CityRepositoryInterface;
 use App\Repositories\Customer\CustomerRepository;
@@ -38,7 +40,8 @@ class AppServiceProvider extends ServiceProvider
         CustomerRepositoryInterface::class => CustomerRepository::class,
         VehicleTypeRepositoryInterface::class=>VehicleTypeRepository::class,
         BrandRepositoryInterface::class=>BrandRepository::class,
-        SubBrandRepositoryInterface::class => SubBrandRepository::class
+        SubBrandRepositoryInterface::class => SubBrandRepository::class,
+        CarRepositoryInterface::class=>CarRepository::class
     ];
 
     /**

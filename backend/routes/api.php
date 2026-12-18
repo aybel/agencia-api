@@ -9,6 +9,7 @@ use App\Http\Controllers\MenuController;
 use App\Http\Controllers\StateController;
 use App\Http\Controllers\VehicleTypeController;
 use App\Http\Controllers\SubBrandController;
+use App\Http\Controllers\CarController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -71,11 +72,19 @@ Route::prefix('v1')->group(function () {
                 Route::post('/', [BrandController::class, 'store'])->middleware('permission:brands.create');
                 Route::put('/{id}', [BrandController::class, 'update'])->middleware('permission:brands.update');
             });
-             Route::prefix('sub_brands')->group(function () {
+            Route::prefix('sub_brands')->group(function () {
                 Route::get('/filter', [SubBrandController::class, 'filter'])->middleware('permission:sub_brands.view_any');
                 Route::post('/filter', [SubBrandController::class, 'filter'])->middleware('permission:sub_brands.view_any');
                 Route::post('/', [SubBrandController::class, 'store'])->middleware('permission:sub_brands.create');
                 Route::put('/{id}', [SubBrandController::class, 'update'])->middleware('permission:sub_brands.update');
+            });
+            //Rutas para la tablas de carros
+            Route::prefix('cars')->group(function () {
+                Route::get('/filter', [CarController::class, 'filter'])->middleware('permission:cars.view_any');
+                Route::post('/filter', [CarController::class, 'filter'])->middleware('permission:cars.view_any');
+                Route::post('/', [CarController::class, 'store'])->middleware('permission:cars.create');
+                Route::put('/{id}', [CarController::class, 'update'])->middleware('permission:cars.update');
+                Route::delete('/{id}', [CarController::class, 'destroy'])->middleware('permission:cars.delete');
             });
         });
     });
