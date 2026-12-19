@@ -10,6 +10,8 @@ use App\Http\Controllers\StateController;
 use App\Http\Controllers\VehicleTypeController;
 use App\Http\Controllers\SubBrandController;
 use App\Http\Controllers\CarController;
+use App\Http\Controllers\JobTitleController;
+use App\Http\Controllers\PartController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -64,6 +66,21 @@ Route::prefix('v1')->group(function () {
                 Route::post('/filter', [VehicleTypeController::class, 'filter'])->middleware('permission:vehicle_types.view_any');
                 Route::post('/', [VehicleTypeController::class, 'store'])->middleware('permission:vehicle_types.create');
                 Route::put('/{id}', [VehicleTypeController::class, 'update'])->middleware('permission:vehicle_types.update');
+            });
+            // Rutas para puestos de los empleados. Se dan de baja con is_active: no hay ruta DELETE.
+            Route::prefix('job_titles')->group(function () {
+                Route::get('/filter', [JobTitleController::class, 'filter'])->middleware('permission:job_titles.view_any');
+                Route::post('/filter', [JobTitleController::class, 'filter'])->middleware('permission:job_titles.view_any');
+                Route::post('/', [JobTitleController::class, 'store'])->middleware('permission:job_titles.create');
+                Route::put('/{id}', [JobTitleController::class, 'update'])->middleware('permission:job_titles.update');
+            });
+            // Rutas para refacciones. El borrado es lógico (deleted_at).
+            Route::prefix('parts')->group(function () {
+                Route::get('/filter', [PartController::class, 'filter'])->middleware('permission:parts.view_any');
+                Route::post('/filter', [PartController::class, 'filter'])->middleware('permission:parts.view_any');
+                Route::post('/', [PartController::class, 'store'])->middleware('permission:parts.create');
+                Route::put('/{id}', [PartController::class, 'update'])->middleware('permission:parts.update');
+                Route::delete('/{id}', [PartController::class, 'destroy'])->middleware('permission:parts.delete');
             });
             // Rutas para marcas
             Route::prefix('brands')->group(function () {

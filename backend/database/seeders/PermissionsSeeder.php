@@ -32,6 +32,8 @@ class PermissionsSeeder extends Seeder
         'brands' => ['view_any', 'view', 'create', 'update', 'delete'],
         'sub_brands' => ['view_any', 'view', 'create', 'update', 'delete'],
         'cars' => ['view_any', 'view', 'create', 'update', 'delete'],
+        'job_titles' => ['view_any', 'view', 'create', 'update', 'delete'],
+        'parts' => ['view_any', 'view', 'create', 'update', 'delete'],
     ];
 
     /**

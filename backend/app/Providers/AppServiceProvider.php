@@ -12,6 +12,10 @@ use App\Repositories\City\CityRepository;
 use App\Repositories\City\CityRepositoryInterface;
 use App\Repositories\Customer\CustomerRepository;
 use App\Repositories\Customer\CustomerRepositoryInterface;
+use App\Repositories\JobTitle\JobTitleRepository;
+use App\Repositories\JobTitle\JobTitleRepositoryInterface;
+use App\Repositories\Part\PartRepository;
+use App\Repositories\Part\PartRepositoryInterface;
 use App\Repositories\Menu\MenuItemRepository;
 use App\Repositories\Menu\MenuItemRepositoryInterface;
 use App\Repositories\State\StateRepository;
@@ -41,7 +45,9 @@ class AppServiceProvider extends ServiceProvider
         VehicleTypeRepositoryInterface::class=>VehicleTypeRepository::class,
         BrandRepositoryInterface::class=>BrandRepository::class,
         SubBrandRepositoryInterface::class => SubBrandRepository::class,
-        CarRepositoryInterface::class=>CarRepository::class
+        CarRepositoryInterface::class=>CarRepository::class,
+        JobTitleRepositoryInterface::class => JobTitleRepository::class,
+        PartRepositoryInterface::class => PartRepository::class,
     ];
 
     /**

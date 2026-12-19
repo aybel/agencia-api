@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Car;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
 class UpdateCarRequest extends FormRequest
@@ -13,11 +14,11 @@ class UpdateCarRequest extends FormRequest
     }
     public function rules(): array
     {
-         $carId = $this->route('cars'); // ajusta al nombre real del parámetro de ruta
+         $carId = $this->route('id'); // ajusta al nombre real del parámetro de ruta
+         //Log::info($carId); con este si se ve lo que trae la variable
         return [
             'sub_brand_id' => ['required', 'integer', 'exists:sub_brands,id'],
             'vehicle_type_id' => ['required', 'integer', 'exists:vehicle_types,id'],
-            'brand_id' => ['required', 'integer', 'exists:brands,id'],
             'model_year' => ['required', 'integer', 'min:1900', 'max:' . (date('Y') + 1)],
             'mileage' => ['required', 'integer', 'min:0'],
             'price_mxn' => ['required', 'numeric', 'min:0'],
@@ -27,7 +28,7 @@ class UpdateCarRequest extends FormRequest
                 'string',
                 'size:17',
                 'alpha_num',
-                Rule::unique('vehicles', 'vin')->ignore($carId),
+                Rule::unique('cars', 'vin')->ignore($carId),
             ],
             'license_plate' => ['nullable', 'string', 'max:15'],
             'color' => ['nullable', 'string', 'max:30'],
@@ -45,11 +46,6 @@ class UpdateCarRequest extends FormRequest
             'vehicle_type_id.required' => 'El tipo de vehículo es obligatorio.',
             'vehicle_type_id.integer'  => 'El tipo de vehículo debe ser un número entero.',
             'vehicle_type_id.exists'   => 'El tipo de vehículo seleccionado no existe.',
-
-            // brand_id
-            'brand_id.required' => 'La marca es obligatoria.',
-            'brand_id.integer'  => 'La marca debe ser un número entero.',
-            'brand_id.exists'   => 'La marca seleccionada no existe.',
 
             // model_year
             'model_year.required' => 'El año del modelo es obligatorio.',
